@@ -13,6 +13,7 @@
   - 參考 `reference/newworld/src/hooks/useAuth.ts`、`src/lib/supabase.ts`
   - 沒有打包工具，supabase-js 要用 CDN ESM 載入；URL 與 anon key 寫在設定檔
   - 存檔內容要包含 IndexedDB 的訊息，不只是 localStorage
+- [ ] 從 claude/story-chat 搬過來：AI 設定的溫度、玩家名字欄位
 - [ ] 重新生成（regenerate）最後一則 AI 回覆
 - [ ] 本機模型（Ollama／LM Studio）端點
 - [ ] 全部移植完後刪除 `reference/newworld/`
