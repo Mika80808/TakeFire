@@ -9,7 +9,8 @@ import { DiaryEntry } from '../../types';
 /* ── 測試資料：全部是假資料，形狀照官網 core.js 的 exportAllData ── */
 
 const folder = (over: Record<string, unknown> = {}) => ({
-  id: 'f1', name: '第一章', parentId: null, createdAt: 100, msgIds: [], notes: [], ...over,
+  id: 'f1', name: '第一章', parentId: null as string | null, createdAt: 100,
+  msgIds: [] as string[], notes: [] as unknown[], ...over,
 });
 
 const note = (over: Record<string, unknown> = {}) => ({
@@ -20,8 +21,8 @@ const manifest = (folders: unknown[], extra: Record<string, unknown> = {}) => ({
   app: 'take_fire',
   version: 3,
   exportedAt: '2026-12-01T00:00:00.000Z',
-  localStorage: { tak_fire_v2: JSON.stringify({ folders, songs: [] }), tak_fire_v2_sys: null },
-  idb: { messages: [] },
+  localStorage: { tak_fire_v2: JSON.stringify({ folders, songs: [] }), tak_fire_v2_sys: null as string | null },
+  idb: { messages: [] as unknown[] },
   ...extra,
 });
 
