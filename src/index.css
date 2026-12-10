@@ -1,0 +1,721 @@
+@import "tailwindcss";
+
+/* ============================================================
+   色票系統 v2.0  |  深色主題  |  2026-03-22
+   規則：
+   - 所有顏色只能用 CSS Variables
+   - Tailwind class 只用於排版、間距、字體、圓角
+   - 顏色禁止硬編碼、禁止 Tailwind color class（如 bg-gray-900）
+   ============================================================ */
+
+:root {
+  font-size: 16px; /* 全站字體基準 */
+
+  /* ── 背景層次 ──────────────────────────────────────────── */
+  --bg-base:         #121212;   /* 最外層背景 */
+  --bg-elevated:     #1b1b1b;   /* 右側欄、Modal 底色 */
+  --bg-ui-card:      #2b2a2a;   /* Modal 內部二次容器（讓 A/B 區塊易於區別） */
+  --bg-overlay:      rgba(0, 0, 0, 0.2);
+  --bg-glass-left:   rgba(20, 18, 10, 0.45);  /* 左欄淡金玻璃底色 */
+  --bg-glass-right:  rgba(20, 18, 10, 0.45);    /* 右欄深色玻璃底色 */
+  --bg-mark:         #ff637e;   /* 新日記亮點「通知」 */
+  --bg-note-paper:   #e8e0d3;   /* 便條紙背景（筆記紙 Widget） */
+  --text-note:       #3d3228;   /* 便條紙深色文字 */
+  --text-note-muted: rgba(80,60,50,0.6); /* 便條紙次要文字 */
+
+  /* ── 邊框 ───────────────────────────────────────────────── */
+  --border-default:  #7e7c7360;   /* 所有邊框 */
+  --border-width:    0.5px;
+  --border-accent:   #C0A060;   /* 選中狀態邊框 */
+
+  /* ── 文字 ───────────────────────────────────────────────── */
+  --text-primary:    #e2d198;   /* 左右欄功能名稱、Modal 名稱（暖黃） */
+  --text-title:      #d3cb9b;   /* 欄位名稱、地名 */
+  --text-tab:        #e7d7ac;   /* 分頁標題（如：人物、怪物） */
+  --text-body:       #F0F0EE;   /* 地點介紹、一般段落 */
+  --text-main:       #e8e8e9;   /* 輸入文字 */
+  --text-muted:      #acacac;   /* 提示文字、時間戳、placeholder */
+  --text-stat-label: #bdb394;   /* 狀態名稱（HP、MP、金幣等標籤） */
+  --text-danger:     #ff5757;   /* 危險動作文字（刪除、重置） */
+
+  /* ── 分頁 ───────────────────────────────────────────────── */
+  --tab-active:      #0069a8;   /* 選中分頁標籤底色 */
+  --tab-inactive:    #282929;   /* 未選中分頁標籤底色 */
+
+  /* ── 按鈕：Primary（新增、儲存）───────────────────────── */
+  --btn--text:           #ffffff;   /* 預設 */
+  --btn-primary:         #00598a;   /* 預設 */
+  --btn-primary-hover:   #006aa3;   /* 懸停 */
+
+  /* ── 按鈕：Secondary（取消）────────────────────────────── */
+  --btn-secondary:         #a0a0a1;   /* 預設 */
+  --btn-secondary-hover:   #7d8694;   /* 懸停 */
+
+  /* ── 陰影 ───────────────────────────────────────────────── */
+  --shadow:          0 4px 12px rgba(16, 68, 171, 0.2);
+
+  /* ── 疊加色（tint）與遮罩 ──────────────────────────────────
+   * 全站原本散落著幾十處 `rgba(255,255,255,0.05)` 之類的「微亮一層」寫法。
+   * 那個手法**綁死深色主題**：白色疊在淺色紙面上等於什麼都沒發生，
+   * 卡片、按鈕、分隔線會在羊皮紙主題整片消失。
+   *
+   * 這裡把它抽成語意變數——深色主題疊白、淺色主題疊深棕，
+   * 組件端只要寫 `var(--tint-surface)` 就兩邊都對。
+   * 新增這類「浮在底色上的一層」時請用這組，不要再寫死 rgba。 */
+  --tint-surface:       rgba(255, 255, 255, 0.05);  /* 卡片／按鈕底的微亮面 */
+  --tint-surface-hover: rgba(255, 255, 255, 0.10);  /* 上述元素的懸停態 */
+  --tint-line:          rgba(255, 255, 255, 0.08);  /* 分隔線、細邊框 */
+  --tint-line-strong:   rgba(255, 255, 255, 0.14);  /* 需要看得出來的邊框 */
+  --shadow-modal:       0 0 40px rgba(0, 0, 0, 0.5);    /* Modal 投影 */
+  --shadow-float:       0 4px 20px rgba(0, 0, 0, 0.45); /* 浮動元素（選單、Toast） */
+  /* 懸停時的一圈細光環，疊在 box-shadow 最前面：
+     `boxShadow: 'var(--ring-accent), var(--shadow-float)'` */
+  --ring-accent:        0 0 0 1px color-mix(in srgb, var(--color-amber) 20%, transparent);
+
+  /* ── 表單 ───────────────────────────────────────────────── */
+  --bg-sys-field:    #454545;   /* 輸入框底色 */
+  --bg-sys-tag:      #0092cc;   /* 關鍵字膠囊底色 */
+
+  /* ── 對話視窗 ───────────────────────────────────────────── */
+  --bg-bubble-self:    rgba(20, 20, 20, 0.699);  /* 玩家對話泡泡 */
+  --bg-bubble-npc:     rgba(0, 0, 0, 0.541);    /* NPC 對話泡泡 */
+  --bg-dialog-input:   #161616;                 /* 玩家輸入框 */
+  --text-dialog-main:  #fafafa;                 /* 對話台詞 */
+  --text-dialog-muted: #b8c9e4;                 /* 敘述描寫 */
+
+  /* ── 語意色（Tailwind 對應，取代 @theme 覆寫） ─────────── */
+  --color-rose:    #ff2222;   /* 刪除／危險動作 */
+  --color-emerald: #fb7185;   /* 好感度愛心（粉紅） */
+  --color-amber:   #ffd037;   /* 警告／稀有 */
+  --color-blue:    #5f93d3;   /* 連結／資訊 */
+  --color-violet:  #7008e7;   /* 魔法／特殊 */
+  --color-success: #4ade80;   /* 成功／進行中 */
+  --color-sky:     #30b1d8;   /* 已完成 */  
+  --color-taupe:   #ac9f9a;   /* 失敗／負面 */
+
+  /* ── 好感度顏色（固定語意色，不隨主題變動） ────────────── */
+  --affection-max:     #ff2d2d;   /* ≥ 100 */
+  --affection-high:    #ff7967;   /* ≥ 80  */
+  --affection-mid:     #ffaa83;   /* ≥ 50  */
+  --affection-low:     #acacac;   /* ≥ 0   */
+  --affection-hostile: #928366;   /* < 0（敵對） */
+
+  /* ── 毛玻璃效果 ──────────────────────────────────────── */
+  --glass-sidebar-bg:    rgba(12, 13, 13, 0.75);    /* 左右欄半透明底 */
+
+  /* ── 任務卡片背景 ─────────────────────────────────────── */
+  --bg-quest-active:      rgba(22, 101, 52, 0.12);
+  --border-quest-active:  rgba(34, 197, 94, 0.30);
+  --bg-quest-pending:     rgba(120, 53, 15, 0.12);
+  --border-quest-pending: rgba(245, 158, 11, 0.40);
+  --bg-quest-failed:      rgba(69, 10, 10, 0.10);
+  --border-quest-failed:  rgba(153, 27, 27, 0.30);
+
+  /* RPG Visual FX */
+  --fx-vignette:          rgba(0, 0, 0, 0.42);
+  --fx-orb-amber:         rgba(255, 208, 55, 0.16);
+  --fx-orb-violet:        rgba(112, 8, 231, 0.18);
+  --fx-orb-sky:           rgba(48, 177, 216, 0.12);
+  --fx-message-shadow:    0 10px 24px rgba(0, 0, 0, 0.22);
+  /* 由上而下的整頁壓暗（.rpg-vignette 的第二層）。主題要能整層關掉，
+     所以連漸層本身都放進變數，而不只是顏色 */
+  --fx-page-shade:        linear-gradient(to bottom, rgba(0, 0, 0, 0.12), rgba(0, 0, 0, 0.34));
+  --fx-sweep:             rgba(255, 255, 255, 0.18);  /* 對話泡泡掠過的高光 */
+
+  /* ── 捲軸 ─────────────────────────────────────────────────
+   * 原本寫死中灰 rgba(160,160,160,...)，淺色主題下是一條突兀的灰條。 */
+  --scrollbar-thumb:       rgba(255, 255, 255, 0.22);
+  --scrollbar-thumb-hover: rgba(255, 255, 255, 0.42);
+
+}
+
+/* ── 手機版字級 ───────────────────────────────────────────
+ * ⚠️ 這裡先前是 `font-size: 14px`——**主動把手機字級縮到比瀏覽器預設(16px)還小**，
+ * 所有 rem 尺寸（含 Tailwind 的 text-sm / text-xs）跟著縮 12.5%。
+ * 對一個以「讀故事」為主的遊戲來說這是反的：手機螢幕小、閱讀距離近，
+ * 需要的是更大的字，不是更小。玩家實際回報的第一個問題就是「字太小」。
+ *
+ * 改為 16px（與桌機一致），縮排與元件尺寸的緊湊由各自的 padding 控制，
+ * 不要再用縮小根字級這種會波及全站可讀性的做法。
+ */
+@media (max-width: 640px) {
+  :root { font-size: 16px; }
+}
+
+/* ── Scrollbar ──────────────────────────────────────────── */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) transparent;
+}
+::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--scrollbar-thumb);
+  border-radius: 99px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--scrollbar-thumb-hover);
+}
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+/* ── @theme：只保留字體，移除所有顏色覆寫 ────────────────
+ * ⚠️ 這裡只能列**真的載得到**的字體。原本第一順位寫的是 "Inter" 與
+ * "JetBrains Mono"，但 index.html 只載入 Noto Sans TC / Noto Serif TC /
+ * Yuji Syuku 三種——那兩個名字在任何裝置上都不會命中，等於白寫一層，
+ * 而且會讓人以為版面是照 Inter 排的。
+ * `font-sans` 對齊 .font-game-sans（正文都是中文），`font-mono` 用系統等寬。 */
+@theme {
+  --font-sans: "Noto Sans TC", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+}
+
+
+/* ── 頁面底色 ─────────────────────────────────────────────
+ * 整個 App 的背景原本**完全**來自 App.tsx 那兩層固定的氛圍圖層
+ * （背景照片 + 天空漸層），body 自己沒有底色。羊皮紙主題把那兩層關掉之後
+ * 露出來的會是瀏覽器預設的白／灰，而不是紙。
+ *
+ * 底色一律由這裡負責，氛圍圖層只是疊在上面——深色主題底下那兩層不透明，
+ * 看不出差別，但捲動超出範圍（overscroll）時也不會再閃出一塊白。 */
+body {
+  background: var(--bg-base);
+}
+
+/* ── 遊戲字體 ───────────────────────────────────────────── */
+.font-game-sans  { font-family: 'Noto Sans TC', sans-serif; }
+.font-game-serif { font-family: 'Noto Serif TC', serif; line-height: 1.9; letter-spacing: 0.02em; }
+.font-game-spell { font-family: 'Yuji Syuku', serif; line-height: 2; letter-spacing: 0.05em; }
+
+/* ── 直向捲動容器：子項一律不准被壓扁 ────────────────────
+ * 左右兩欄（桌機側欄與手機抽屜）與快速選項清單，都是「高度受限的
+ * `flex flex-col` + `overflow-y-auto`」。這種容器的子項預設
+ * `flex-shrink: 1`——內容超出時**子項先被壓扁**，容器不會變成可捲動。
+ *
+ * ⚠️ 真正的關鍵是子項能被壓到多小。flex 子項的 `min-height: auto` 通常會由
+ * 內容的最小尺寸兜底（一顆單行按鈕壓不到比一行字還矮），所以多數東西只是
+ * 「擠一點」。但**子項本身是捲動容器時（`overflow` 不是 visible），自動最小
+ * 尺寸是 0**——它可以被壓到任意矮，並且把超出的部分自己裁掉，不留任何痕跡。
+ *
+ * GoalsPanel 的根節點正是 `overflow-hidden`。玩家回報「手機看不見冒險摘要」：
+ * 冒險摘要排在那張便條紙最下面，手機抽屜比桌機欄矮，於是只有手機裁到它。
+ * 實測 390×664 直式手機：卡片被壓到 172px 而內容需要 265px，摘要整段落在
+ * 可見範圍外，而且抽屜因為子項讓位而**不可捲動**，玩家連往下滑都救不回來。
+ *
+ * ⚠️ 新增這類容器時要記得掛上這個 class，
+ * `scrollColShrink.test.ts` 會掃 App.tsx 擋住漏掛。 */
+.scroll-col > * { flex-shrink: 0; }
+
+/* ── Mobile Safe Area ─────────────────────────────────── */
+.mobile-input-safe {
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom, 0px));
+}
+
+.story-scroll { overscroll-behavior-y: contain; overflow-wrap: anywhere; }
+.quick-options { max-height: min(30dvh, 15rem); }
+.msg-actions:focus-within { opacity: 1; }
+
+/* 兩側各 260px：小於 1024px 時將空間留給故事，與 App 的斷點一致。 */
+@media (max-width: 1023px) {
+  .game-shell {
+    padding-left: env(safe-area-inset-left, 0px);
+    padding-right: env(safe-area-inset-right, 0px);
+  }
+
+  .mobile-nav button,
+  .mobile-drawer button,
+  .composer-controls button {
+    min-width: 44px;
+    min-height: 44px;
+    flex-shrink: 0;
+  }
+
+  .composer-controls button { justify-content: center; padding-inline: 8px; }
+  .composer-controls textarea { max-height: min(128px, calc(var(--game-viewport-height, 100dvh) * 0.24)); }
+  .mobile-drawer {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    padding-left: env(safe-area-inset-left, 0px);
+    padding-right: env(safe-area-inset-right, 0px);
+  }
+  .mobile-drawer > :last-child { min-height: 0; overscroll-behavior-y: contain; }
+  .story-scroll .rpg-message-card { padding: 12px; }
+  .game-status { gap: 4px; line-height: 1.6; }
+  .game-status > div:not(.fixed):not(.absolute) { min-width: 0; gap: 4px 12px; }
+  .status-location { overflow-wrap: anywhere; }
+  /* ── fixed 覆蓋層要貼著「視覺視窗」，不是版面視窗 ──────────────────
+   * iOS 鍵盤彈出時會把視覺視窗在版面視窗裡往下推，好讓聚焦的欄位露出來
+   * （`visualViewport.offsetTop > 0`）。而 `position: fixed` 是貼著**版面視窗**
+   * 定位的——版面視窗沒有動，所以 `top: 0` 的覆蓋層留在原地，使用者看到的
+   * 畫面卻已經往下挪了，於是覆蓋層的上半截被推出畫面外。
+   *
+   * 症狀就是玩家回報的「修改欄位時整個視窗跑到上面去」：只剩中間一條，
+   * 底下露出後面的頁面。
+   *
+   * `top` 與 `height` 必須成對——只給高度位置還是錯的，只給位置底部會被鍵盤蓋住。
+   * 兩個變數由 utils/viewportVars.ts 寫入。 */
+  .responsive-modal-overlay,
+  .responsive-map-overlay,
+  .mobile-drawer,
+  .confirm-dialog-overlay {
+    top: var(--game-viewport-offset-top, 0px);
+    bottom: auto;
+    height: var(--game-viewport-height, 100dvh);
+  }
+
+  .responsive-modal-overlay,
+  .responsive-map-overlay {
+    padding: max(8px, env(safe-area-inset-top, 0px))
+      max(8px, env(safe-area-inset-right, 0px))
+      max(8px, env(safe-area-inset-bottom, 0px))
+      max(8px, env(safe-area-inset-left, 0px));
+  }
+  /* 覆蓋既有視窗 inline 的 vh 上限，鍵盤開啟後仍能捲動內容。 */
+  .responsive-modal-panel { max-height: 100% !important; min-width: 0; }
+  .responsive-modal-panel > .overflow-y-auto { min-height: 0; overscroll-behavior-y: contain; }
+  .responsive-modal-panel button { min-height: 44px; }
+  /* iOS 聚焦小字表單會自動放大，讓編輯後仍可維持閱讀比例。 */
+  .game-shell input:not([type='checkbox']):not([type='range']):not([type='radio']),
+  .game-shell select,
+  .game-shell textarea { font-size: max(16px, 1rem); }
+}
+
+@media (max-width: 480px) {
+  .map-header .map-search { order: 1; flex-basis: 100%; }
+  .map-header button { min-width: 44px; min-height: 44px; white-space: nowrap; }
+  .map-header { gap: 8px; }
+}
+
+/* （原本此處有一份與上方完全相同的 640px 字級規則，重複了。已移除。） */
+
+/* ── 對話泡泡的操作列（重新生成／更多操作）─────────────────
+ * ⚠️ 不要改回 Tailwind 的 `opacity-0 group-hover:opacity-100`。
+ * Tailwind v4 預設把 `hover:` 包進 `@media (hover: hover)`，觸控裝置
+ * （hover: none）那條規則永遠不生效，操作列會固定停在 opacity: 0——
+ * 按鈕其實還在、還能點，但玩家完全看不見，等於編輯／刪除整組消失。
+ * 這跟螢幕寬度無關，所以用 hover 能力判斷而非 max-width：
+ * 觸控筆電與平板在寬螢幕下也一樣需要常駐顯示。
+ */
+.msg-actions { opacity: 1; transition: opacity 0.15s ease; }
+
+@media (hover: hover) {
+  /* 有滑鼠才藏起來，靠 hover 顯露 */
+  .msg-actions { opacity: 0; }
+  .group:hover .msg-actions { opacity: 1; }
+}
+
+/* 選單展開時一律可見（否則觸控裝置點開選單後操作列自己淡掉） */
+.msg-actions[data-open='true'] { opacity: 1; }
+
+@media (hover: none) {
+  /* 觸控要有夠大的點擊區：原本 p-1 + 圖示只有 22px，遠低於可靠的觸控門檻。
+   * ⚠️ 用固定 px 而非 rem／padding：點擊區的大小是人的手指決定的，不該跟著
+   * 根字級浮動。（此處原本的理由是「手機根字級被縮成 14px」，該設定已移除，
+   * 但固定 px 的結論不變。） */
+  .msg-actions .msg-action-btn {
+    min-width: 40px;
+    min-height: 40px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* 選單項目同理，py-2 在手機的 14px 根字級下只有約 36px */
+  .msg-menu-item { min-height: 44px; }
+}
+
+/* ── 逐列的操作按鈕（★／編輯／刪除）────────────────────────
+ * 與上面 `.msg-actions` 同一個坑，只是套用在「一列一列的清單」上：
+ * NPC 記憶列與場景記憶列的三顆小按鈕原本寫 Tailwind 的
+ * `opacity-0 group-hover:opacity-100`。
+ *
+ * ⚠️ Tailwind v4 把 `group-hover:` 編譯進 `@media (hover: hover)`
+ * （建置產物確認過：`@media(hover:hover){.group-hover\:opacity-100:is(:where(.group):hover *)`），
+ * 觸控裝置（hover: none）那條規則永遠不生效，按鈕固定停在 `opacity: 0`——
+ * 還點得到，但玩家完全看不見，等於編輯與刪除整組消失。
+ *
+ * 判斷依據是 hover 能力而非螢幕寬度：觸控筆電與平板在寬螢幕下一樣需要常駐顯示。
+ *
+ * 用法是一對：列上掛 `hover-actions-host`，按鈕掛 `hover-action`。
+ * 刻意不依賴 Tailwind 的 `group`——`group/mem` 這種具名群組產出的 class
+ * 是 `group/mem` 而不是 `group`，`.group:hover` 比不中。
+ */
+.hover-action { opacity: 1; transition: opacity 0.15s ease; }
+
+@media (hover: hover) {
+  /* 有滑鼠才藏起來，靠 hover 顯露；focus-within 讓鍵盤操作也看得見 */
+  .hover-action { opacity: 0; }
+  .hover-actions-host:hover .hover-action,
+  .hover-actions-host:focus-within .hover-action { opacity: 1; }
+}
+
+@media (hover: none) {
+  /* 觸控的點擊區：原本 p-0.5 配 w-3 的圖示只有約 16px，遠低於可靠門檻。
+   * 固定 px 的理由同 .msg-action-btn——點擊區大小由手指決定，不跟著根字級浮動。 */
+  .hover-action {
+    min-width: 36px;
+    min-height: 36px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+}
+
+/* ── 動畫 ───────────────────────────────────────────────── */
+@keyframes blink-dot {
+  0%, 80%, 100% { opacity: 0.2; transform: translateY(0); }
+  40%           { opacity: 1;   transform: translateY(-4px); }
+}
+
+@keyframes rpg-orb-drift {
+  0%   { transform: translate3d(0, 0, 0) scale(1); }
+  50%  { transform: translate3d(0, -14px, 0) scale(1.08); }
+  100% { transform: translate3d(0, 0, 0) scale(1); }
+}
+
+@keyframes rpg-shimmer {
+  0%   { transform: translateX(-140%); opacity: 0; }
+  35%  { opacity: 0.22; }
+  100% { transform: translateX(180%); opacity: 0; }
+}
+
+@keyframes rpg-card-rise {
+  0%   { opacity: 0; transform: translateY(14px) scale(0.985); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* 兩層：四角的暗角 + 由上而下的壓暗。
+ * ⚠️ 第二層原本是寫死的 `rgba(0,0,0,0.12) → rgba(0,0,0,0.34)`，
+ * 不受任何變數控制——羊皮紙主題把 --fx-vignette 設成 transparent 之後，
+ * 這一層仍然把整張紙由上而下染成灰的，紙色只剩最頂端看得出來。
+ * 兩層都要走變數，主題才關得掉。 */
+.rpg-vignette {
+  background:
+    radial-gradient(circle at top, transparent 0%, transparent 45%, var(--fx-vignette) 100%),
+    var(--fx-page-shade);
+}
+
+.rpg-orb {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(64px);
+  animation: rpg-orb-drift 9s ease-in-out infinite;
+}
+
+.rpg-message-card {
+  box-shadow: var(--fx-message-shadow);
+  animation: rpg-card-rise 0.34s ease-out;
+}
+
+.rpg-message-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(120deg, transparent 0%, var(--fx-sweep) 50%, transparent 100%);
+  transform: translateX(-140%);
+  pointer-events: none;
+}
+
+.rpg-message-card-assistant::after {
+  animation: rpg-shimmer 5.6s ease-in-out infinite;
+}
+
+/* 玩家回報「感覺好耗電」。實測深色主題下光暈（3 顆，帶 filter: blur(64px)）
+ * 與訊息掃光（每則出現中的 GM 訊息各一份，可見 10 則時就有 5 份）加起來是
+ * 8 個同時跑、永不停止的 CSS 動畫——玩家只是在讀靜態文字，也持續燒著這些。
+ *
+ * 兩個安全、零視覺代價的省電點：
+ * ① 玩家在系統設定開了「減少動態效果」的話，尊重那個選擇——這是瀏覽器
+ *    標準做法，不是我們自己發明的省電開關。
+ * ② 分頁被切到背景／手機螢幕鎖定時，這些純裝飾動畫沒有人看得到，
+ *    繼續跑只是白耗電。`.rpg-tab-hidden` 由 App.tsx 的 visibilitychange
+ *    監聽器掛在 <html> 上（見該處註解），分頁回到前景立刻恢復。
+ *
+ * 深色主題「活躍瀏覽時」的光暈與掃光本身是刻意的視覺氛圍設計
+ * （CLAUDE.md 的 --fx-orb-* 三色），不在這裡動——那是設計取捨，不是浪費，
+ * 這裡只處理「沒人看得到還在跑」的純浪費部分。 */
+@media (prefers-reduced-motion: reduce) {
+  .rpg-orb,
+  .rpg-message-card,
+  .rpg-message-card-assistant::after {
+    animation: none;
+  }
+}
+
+.rpg-tab-hidden .rpg-orb,
+.rpg-tab-hidden .rpg-message-card-assistant::after {
+  animation-play-state: paused;
+}
+
+/* ============================================================
+   羊皮紙擬物主題（Neo-Tactile / Parchment）
+   ============================================================
+   全部收在 [data-theme="parchment"] 之下，預設深色主題完全不受影響——
+   方向不對可以整段刪掉，不會動到任何既有畫面。
+
+   做法：覆寫既有的 80 幾個顏色變數，全站 994 處 var(--*) 引用會自動跟著變，
+   不需要改任何組件的顏色。組件端只需要在需要「材質感」的容器加上
+   .tactile-* 類別。
+
+   ⚠️ 擬物與毛玻璃是相衝的視覺語言。這個主題底下一律關掉 backdrop-filter，
+   否則會變成半透明的塑膠感，兩邊的缺點都拿到。
+   ============================================================ */
+
+[data-theme="parchment"] {
+  /* ── 背景層次 ──────────────────────────────────────────
+   * ⚠️ 新擬態的前提是**元件與背景同色**，立體感完全由光影做出來。
+   * 這三層刻意只差一點點（不是傳統那種逐層拉亮的卡片階層）——
+   * 色差一拉開，對稱光影就失效，會變回普通卡片。 */
+  --bg-base:         #e6ded1;   /* 桌面／最外層 */
+  --bg-elevated:     #e9e1d5;   /* 卡片、右欄、Modal（僅微亮） */
+  --bg-ui-card:      #ece5da;   /* 卡片內的二次容器 */
+  --bg-overlay:      rgba(60, 48, 34, 0.35);
+  --bg-glass-left:   #e9e1d5;
+  --bg-glass-right:  #e9e1d5;
+  --bg-mark:         #c0776d;
+  --bg-note-paper:   #f6f0e4;
+  --text-note:       #4a3f31;
+  --text-note-muted: rgba(74, 63, 49, 0.62);
+
+  /* ── 邊框：擬物需要看得見的實體邊，不是 0.5px 的髮絲線 ── */
+  /* 新擬態不靠描邊分界，邊框設成幾乎看不見；
+     真的需要分隔的地方用 .tactile-sunken 的凹槽表現 */
+  --border-default:  rgba(160, 140, 112, 0.18);
+  --border-width:    1px;
+  --border-accent:   #a98b5b;
+
+  /* ── 文字：深棕系。閱讀是這個遊戲的主要行為，對比要夠 ──
+       （--text-body 對 --bg-elevated 的對比約 9:1，遠高於 AA 的 4.5:1） */
+  --text-primary:    #6d5638;
+  --text-title:      #7a6242;
+  --text-tab:        #6d5638;
+  --text-body:       #3f372c;
+  --text-main:       #332c23;
+  --text-muted:      #8a7a64;
+  --text-stat-label: #7a6a54;
+  --text-danger:     #a8443c;
+
+  /* ── 分頁 ── */
+  --tab-active:      #8aa891;
+  --tab-inactive:    #ded4c2;
+
+  /* ── 按鈕：參考圖的鼠尾草綠 ── */
+  --btn--text:           #23301f;
+  --btn-primary:         #a9c4ae;
+  --btn-primary-hover:   #b8d0bc;
+  --btn-secondary:        #cfc3ae;
+  --btn-secondary-hover:  #ded3c0;
+
+  --shadow: 0 2px 6px rgba(92, 74, 50, 0.18);
+
+  /* ── 疊加色：疊深棕而不是疊白 ──────────────────────────
+   * 淺色紙面上疊白等於沒疊。這裡改疊墨棕，並且不透明度要比深色主題高，
+   * 否則在高亮度的紙面上仍然看不出來。 */
+  --tint-surface:       rgba(92, 74, 50, 0.05);
+  --tint-surface-hover: rgba(92, 74, 50, 0.11);
+  --tint-line:          rgba(92, 74, 50, 0.13);
+  --tint-line-strong:   rgba(92, 74, 50, 0.22);
+  /* 擬物的投影是柔的暖影，不是深色主題那種大範圍發光 */
+  --shadow-modal:       0 12px 40px rgba(92, 74, 50, 0.22);
+  --shadow-float:       0 6px 20px rgba(92, 74, 50, 0.18);
+  --ring-accent:        0 0 0 1px color-mix(in srgb, var(--border-accent) 45%, transparent);
+
+  /* ── 表單 ── */
+  --bg-sys-field:  #e6ded1;   /* 輸入框用凹陷光影表現，不靠底色差異 */
+  --bg-sys-tag:    #e3dacd;
+
+  /* ── 對話視窗 ── */
+  --bg-bubble-self:   #e6ded1;   /* 與底色同色，靠光影分層 */
+  --bg-bubble-npc:    #ebe4d8;   /* 敘事泡泡微亮一階，長文閱讀時較好定位 */
+  --bg-dialog-input:  #e3dacd;
+  --text-dialog-main:  #3a3229;   /* GM 敘事：正文墨色 */
+  --text-dialog-muted: #7d6a55;   /* *動作描述* 的專屬色，與台詞分開 */
+  --text-player-line:  #4d5a68;   /* 玩家的行：偏藍灰，像讀者的手寫註記 */
+
+  /* ── 毛玻璃：這個主題不用，一律歸零 ── */
+  --glass-sidebar-bg:   #ece4d6;
+
+  /* ── RPG 視覺特效：淡色底下這些光暈會變成髒污，全部關掉 ── */
+  --fx-vignette:       transparent;
+  /* 紙面不壓暗——這一層若留著，整張紙會由上而下染成灰的 */
+  --fx-page-shade:     none;
+  --fx-sweep:          transparent;
+  --scrollbar-thumb:       rgba(92, 74, 50, 0.28);
+  --scrollbar-thumb-hover: rgba(92, 74, 50, 0.48);
+  --fx-orb-amber:      transparent;
+  --fx-orb-violet:     transparent;
+  --fx-orb-sky:        transparent;
+  --fx-message-shadow: none;
+
+  /* ── 語意色：降低彩度以融入紙面 ── */
+  --color-rose:    #b06a62;
+  --color-emerald: #c07f8e;
+  --color-amber:   #b08948;
+  --color-blue:    #5f7f9b;
+  --color-violet:  #8b7a9e;
+  --color-success: #7f9d86;
+  --color-sky:     #7b93a6;
+  --color-taupe:   #9a8d7a;
+
+  /* ── 好感度 ── */
+  --affection-max:     #b0596b;
+  --affection-high:    #bd7286;
+  --affection-mid:     #b58a63;
+  --affection-low:     #8c8272;
+  --affection-hostile: #8f6f6a;
+
+  /* ── 任務卡 ── */
+  --bg-quest-active:      #e4ecdf;
+  --border-quest-active:  #a9c4ae;
+  --bg-quest-pending:     #f3e8d2;
+  --border-quest-pending: #d6bd8a;
+  --bg-quest-failed:      #efdedb;
+  --border-quest-failed:  #d3aba5;
+
+  /* ── 新擬態的光影對 ──────────────────────────────────────
+   * 質感**完全靠這兩個顏色**：左上打高光、右下落陰影，成對出現，
+   * 讓元件看起來是從同色背景上「壓出來」或「凹進去」的。
+   *
+   * ⚠️ 這與一般卡片陰影是不同的做法。卡片是「不同底色 + 邊框 + 單向陰影」；
+   * 新擬態是「同底色 + 無邊框 + 對稱光影」。混用會兩邊都不像。
+   * 因此下方的 .tactile-* 一律不畫 border。
+   *
+   * 光源方向固定左上——全站必須一致，否則畫面會像被不同方向的燈打到。 */
+  --tac-light: rgba(255, 252, 244, 0.95);   /* 左上高亮 */
+  --tac-dark:  rgba(148, 128, 100, 0.42);   /* 右下陰影 */
+
+  /* Shadow Levels：凹陷／微凸／高凸三階 */
+  /* 凹陷（按下、輸入框、圖示井） */
+  --tac-shadow-inner: inset 4px 4px 8px var(--tac-dark),
+                      inset -4px -4px 8px var(--tac-light);
+
+  /* 微凸（一般卡片） */
+  --tac-shadow-lift:  -5px -5px 10px var(--tac-light),
+                       5px  5px 10px var(--tac-dark);
+
+  /* 頂緣細高光：疊在對稱光影之上，補出「邊緣厚度」 */
+  --tac-highlight: inset 0 1px 0 rgba(255, 255, 252, 0.7);
+}
+
+/* ── 紙張顆粒 ────────────────────────────────────────────
+ * 用 SVG feTurbulence 產生，不需要圖片檔（玩家的世界裡本來就沒有圖片，
+ * 這也是玻璃效果一直看不出來的原因——沒有東西可以透）。
+ * 疊在容器上當背景，不影響文字。 */
+[data-theme="parchment"] .tactile-paper {
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='0.05'/%3E%3C/svg%3E");
+  background-blend-mode: multiply;
+}
+
+/* ── 兩種深度 ────────────────────────────────────────────
+ * ⚠️ 一律 `border: none`。新擬態的形狀是光影切出來的，加了邊框
+ * 就變回「有描邊的卡片」，對稱光影的效果會被邊框壓掉。
+ *
+ * 這兩個類別**只管光影，不管圓角**——圓角由各組件自己決定（膠囊要
+ * rounded-full、卡片要 12px）。先前寫在這裡會把組件的圓角蓋掉。
+ * 但圓角要夠大光影才有地方過渡，太小會像被削掉的方塊。 */
+[data-theme="parchment"] .tactile-raised {
+  /* !important 是為了壓過組件寫在 inline style 的 border——
+     那些邊框在深色主題有用，但在新擬態下會破壞光影 */
+  border: none !important;
+  box-shadow: var(--tac-shadow-lift), var(--tac-highlight);
+}
+
+[data-theme="parchment"] .tactile-sunken {
+  border: none !important;
+  box-shadow: var(--tac-shadow-inner);
+}
+
+/* 背景照片與夜空漸層整片蓋在紙面上，玩家看到的就不是紙而是原本的深色背景。
+   羊皮紙是「在看電子書」的主題，讀故事的那一面應該是紙，不是天空。
+
+   vignette 與光暈已經靠 --fx-* 設成 transparent 消失了，但這兩層是 App.tsx
+   的 inline style（背景圖 url、getSkyGradient 的回傳值），CSS 搆不到，
+   所以在組件端補了 .rpg-bg-image / .rpg-bg-sky 兩個 class 讓這裡關掉。
+   深色主題完全不受影響——氛圍圖層是那個主題的重點。 */
+[data-theme="parchment"] .rpg-bg-image,
+[data-theme="parchment"] .rpg-bg-sky {
+  display: none;
+}
+
+/* 這個主題一律關掉毛玻璃：擬物與半透明模糊是相衝的語言 */
+[data-theme="parchment"] [style*="backdrop-filter"],
+[data-theme="parchment"] .backdrop-blur-sm,
+[data-theme="parchment"] .backdrop-blur-md,
+[data-theme="parchment"] .backdrop-blur-xl {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+/* 對話泡泡的掃光在紙面上像油漬，關掉 */
+[data-theme="parchment"] .rpg-message-card::after {
+  display: none;
+}
+
+/* 玩家回報「感覺好耗電」。查下去發現三顆背景光暈（.rpg-orb）在羊皮紙主題
+ * 底下背景色早被 --fx-orb-* 設成 transparent、玩家根本看不見，卻仍在跑
+ * `filter: blur(64px)` + 9 秒一輪的 infinite transform 動畫——三層看不見的
+ * 東西持續要求合成器動用 GPU，電量燒在畫面上什麼都沒有的地方。
+ * 這裡直接停掉動畫：視覺上零差異（本來就是透明的），純粹省電。 */
+[data-theme="parchment"] .rpg-orb {
+  animation: none;
+}
+
+/* ── 閱讀模式：拆掉對話框，變成連續的文字流 ────────────────
+ * 這個主題的目標是「看電子書」，不是「看聊天室」。對話框（底色＋邊框＋
+ * 陰影＋左右分邊）會把連續的故事切成一格一格的訊息，正是要去掉的東西。
+ *
+ * 泡泡的底色／邊框寫在組件的 inline style，class 壓不過去，故用 !important。
+ * ⚠️ 這些只在 [data-theme="parchment"] 生效，深色主題的泡泡完全不受影響。 */
+[data-theme="parchment"] .rpg-message-card {
+  background: none !important;
+  background-image: none !important;   /* 連紙紋也拿掉，紋理留給頁面底層 */
+  border: none !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+  padding: 0 !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  width: 100% !important;              /* 不再貼合內容寬度，整段跨欄 */
+}
+
+/* 玩家訊息原本靠右對齊、寬度貼合內容——那是聊天室的語言。
+   閱讀模式一律靠左、整欄寬，讓玩家與 GM 的文字連成同一條敘事。 */
+[data-theme="parchment"] .rpg-message-card-wrap {
+  align-items: flex-start !important;
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+}
+
+/* 名字那一行在玩家訊息是 flex-row-reverse（靠右），閱讀模式要拉回正常方向，
+   否則整段靠左之後名字會孤零零掉在右邊 */
+[data-theme="parchment"] .rpg-message-head {
+  flex-direction: row !important;
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+}
+
+/* 兩邊只靠「墨色」區分：GM 是正文黑棕，玩家是偏淡的藍灰，
+   像讀者自己寫在書頁邊上的字 */
+[data-theme="parchment"] .rpg-message-card p {
+  line-height: 2.05;
+  letter-spacing: 0.02em;
+  text-align: justify;
+  text-justify: inter-character;
+}
+
+[data-theme="parchment"] .rpg-message-user p {
+  color: var(--text-player-line);
+}
+
+/* *動作描述* 走 <em>（markdownParser 已經這樣渲染），
+   閱讀模式下給它獨立的墨色與斜體，跟台詞明顯分開 */
+[data-theme="parchment"] .rpg-message-card em {
+  color: var(--text-dialog-muted);
+  font-style: italic;
+}
