@@ -40,6 +40,8 @@ Object.assign(I18N['zh-TW'], {
   'ai.modelHint': '可從清單挑，也可以直接輸入任何型號名稱',
   'ai.maxTokens': '單次回覆上限（tokens）',
   'ai.extraPrompt': '額外指示（文風、禁忌、世界觀等，可留空）',
+  'ai.memoryEvery': '每幾回合自動整理記憶（0 = 只手動）',
+  'ai.memoryEveryHint': '整理時會多呼叫一次 AI，會多用一點額度',
   'ai.saveFailed': '設定沒有存進瀏覽器（可能是無痕模式或空間已滿），重新整理後會消失',
 });
 Object.assign(I18N['en'], {
@@ -67,6 +69,8 @@ Object.assign(I18N['en'], {
   'ai.modelHint': 'Pick from the list or type any model id',
   'ai.maxTokens': 'Max reply length (tokens)',
   'ai.extraPrompt': 'Extra instructions (style, limits, setting — optional)',
+  'ai.memoryEvery': 'Auto-update memories every N turns (0 = manual only)',
+  'ai.memoryEveryHint': 'Each update makes one extra AI call',
   'ai.saveFailed': 'Settings could not be saved in this browser (private mode or storage full); they will be lost on reload',
 });
 
@@ -288,6 +292,15 @@ function buildChatContext(userInput, history, viewKey) {
     .map(m => ({ speaker: speakerOf(m), text: msgPlainText(m) }))
     .filter(r => r.text);
 
+  // 記憶：掃最近 5 則＋本回合輸入，決定哪些團員被提到、哪些關鍵字命中
+  const scanText = [...recent.slice(-5).map(r => `${r.speaker} ${r.text}`), userInput].join('\n');
+  const memories = TFMEM.selectMemoriesForPrompt(S.memories, {
+    folderId: folder?.id || null,
+    parentFolderId: parent?.id || null,
+    members: memberRefs(),
+    scanText,
+  });
+
   return {
     bandName: CHAT_BAND_NAME,
     playerName: getRoleLabel('player'),
@@ -296,10 +309,16 @@ function buildChatContext(userInput, history, viewKey) {
     })),
     chapter,
     otherChapters,
+    memories,
     recent,
     userInput,
     extraPrompt: loadAIConfig().extraPrompt,
   };
+}
+
+/** 團員的 id 與名字（記憶以 id 掛在團員身上，改名也不會斷） */
+function memberRefs() {
+  return (typeof SS !== 'undefined' ? SS.members : []).map(m => ({ id: m.id, name: m.name }));
 }
 
 /** 讓 AI 回覆最後一則玩家訊息。送出與重試共用 */
@@ -354,6 +373,7 @@ async function generateReply(viewKey) {
     el?.classList.remove('chat-streaming');
     await persistChatMsg(reply, viewKey);
     setChatStatus('');
+    afterReplyMemory(viewKey, ctx.memories.map(m => m.id));
     // 回覆期間切走又切回來：畫面是從 IDB 重讀的，那時這則還沒存進去，要再畫一次
     if (!el?.isConnected && S.view === viewKey) renderMsgs().then(chatScrollToBottom);
   } catch (err) {
@@ -506,6 +526,7 @@ function renderAISettings() {
   fillOptions($('ai-model-list'), TFAI.modelsForEndpoint(meta.id, cfg.baseUrl));
   $('ai-maxtokens').value = cfg.maxTokens;
   $('ai-extra').value = cfg.extraPrompt;
+  $('ai-memory-every').value = cfg.memoryEvery;
 }
 
 function readAISettingsForm() {
@@ -516,6 +537,7 @@ function readAISettingsForm() {
     model: $('ai-model').value,
     maxTokens: $('ai-maxtokens').value,
     extraPrompt: $('ai-extra').value,
+    memoryEvery: $('ai-memory-every').value,
   };
 }
 

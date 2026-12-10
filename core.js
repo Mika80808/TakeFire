@@ -1888,6 +1888,8 @@ const S = {
   bgImage      : null,
   bgActiveId   : null,   // 目前套用中的背景圖庫 id（圖庫本體存 IDB backgrounds store）
   roleLabels   : { character: '', player: '' },
+  memories     : [],   // 記憶系統，見 memory.js
+  memoryMeta   : { turnsSinceExtract: 0 },
   settings: { theme: 'jazz', font: 'system' }
 };
 
@@ -1923,7 +1925,9 @@ function saveNow() {
       calendarCollapsed: S.calendarCollapsed,
       collapsedFolders: [...S.collapsedFolders],
       roleLabels  : S.roleLabels,
-      bgActiveId  : S.bgActiveId
+      bgActiveId  : S.bgActiveId,
+      memories    : S.memories,      // 記憶系統（memory.js / chat.js）
+      memoryMeta  : S.memoryMeta
     }));
     if (!persisted) {
       notifyStorageError(new Error('localStorage unavailable'));
@@ -2048,6 +2052,9 @@ function load() {
     S.collapsedFolders = new Set(Array.isArray(d.collapsedFolders) ? d.collapsedFolders : []);
     S.roleLabels  = { character: '', player: '', ...(d.roleLabels || {}) };
     S.bgActiveId  = typeof d.bgActiveId === 'string' ? d.bgActiveId : null;
+    // memory.js 在 core.js 之後才載入，這裡先原樣收下，chat.js 啟動時再過 normalizeMemories
+    S.memories    = Array.isArray(d.memories) ? d.memories : [];
+    S.memoryMeta  = { turnsSinceExtract: 0, ...(d.memoryMeta && typeof d.memoryMeta === 'object' ? d.memoryMeta : {}) };
     S.avatarChar  = null;
     S.avatarPlayer= null;
     S.bgImage     = null;

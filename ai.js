@@ -93,6 +93,7 @@
   ];
 
   const DEFAULT_MAX_TOKENS = 2048;
+  const DEFAULT_MEMORY_EVERY = 6;
 
   function providerMeta(id) {
     return PROVIDERS.find(p => p.id === id) || PROVIDERS[0];
@@ -119,6 +120,7 @@
       baseUrl: meta.defaultBaseUrl,
       maxTokens: DEFAULT_MAX_TOKENS,
       extraPrompt: '',
+      memoryEvery: DEFAULT_MEMORY_EVERY,   // 每幾回合自動整理一次記憶，0 = 只手動
       keys: {},   // 各供應商各記一把 Key，切回來不必重貼
     };
   }
@@ -137,8 +139,15 @@
         ? normalizeBaseUrl(raw.baseUrl) : meta.defaultBaseUrl,
       maxTokens: Number.isFinite(maxTokens) && maxTokens >= 256 ? Math.min(Math.round(maxTokens), 32000) : DEFAULT_MAX_TOKENS,
       extraPrompt: typeof raw.extraPrompt === 'string' ? raw.extraPrompt : '',
+      memoryEvery: normalizeMemoryEvery(raw.memoryEvery),
       keys: normalizeKeys(raw.keys),
     };
+  }
+
+  function normalizeMemoryEvery(v) {
+    if (v === undefined || v === null || v === '') return DEFAULT_MEMORY_EVERY;
+    const n = Math.round(Number(v));
+    return Number.isFinite(n) && n >= 0 ? Math.min(n, 50) : DEFAULT_MEMORY_EVERY;
   }
 
   function normalizeKeys(raw) {
@@ -374,6 +383,7 @@
    *   members: [{ name, role, height, mbti, zodiac, bio }],
    *   chapter: { name, summary, parentName?, parentSummary?, notes: [{ date, title, body }] } | null,
    *   otherChapters: [{ name, summary }],
+   *   memories: [{ label, text }],   // 已由 memory.js 挑好、排好
    *   recent: [{ speaker, text }],   // 由舊到新
    *   userInput, extraPrompt,
    * }
@@ -431,6 +441,8 @@
         const date = clip(n && n.date, 20);
         return title || body ? `- ${date ? date + ' ' : ''}${title}${body ? `：${body}` : ''}` : '';
       })),
+      section('記憶（之前發生過、要延續的事；不代表這些人此刻在場）',
+        (c.memories || []).map(m => m && clip(m.text, 400) ? `- ${clip(m.label, 20) || '樂團'}：${clip(m.text, 400)}` : '')),
       section('最近對話（由舊到新）', recent),
       `[${player}的新輸入]\n${clip(c.userInput, 4000)}`,
       `請接著以${band}團員的身分回覆。只輸出劇情本身，不要加任何前言、說明或標題。`,
@@ -440,7 +452,7 @@
   }
 
   const api = {
-    GEMINI_DEFAULT_MODEL, PROVIDERS, DEFAULT_MAX_TOKENS, PROMPT_LIMITS,
+    GEMINI_DEFAULT_MODEL, PROVIDERS, DEFAULT_MAX_TOKENS, DEFAULT_MEMORY_EVERY, PROMPT_LIMITS,
     providerMeta, normalizeBaseUrl, modelsForEndpoint,
     defaultConfig, normalizeConfig, switchProvider, openAITokenField,
     buildChatRequest, extractText, extractStreamDelta, splitSSEEvents, dataLinesOf,

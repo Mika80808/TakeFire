@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Huninn&family=Noto+Sans+TC:wght@300;400&family=Noto+Serif+TC:wght@600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css?v=20261130b">
-<link rel="stylesheet" href="chat.css?v=20261210a">
+<link rel="stylesheet" href="chat.css?v=20261210b">
 </head>
 <body>
 <div id="bg-layer"></div>
@@ -376,6 +376,9 @@
     <button id="chapter-summary-btn" class="icon-btn" type="button" title="章節摘要" aria-label="章節摘要" data-i18n-title="chat.summaryTip" data-i18n-aria="chat.summaryTip" hidden>
       <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M14 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z"/></svg>
     </button>
+    <button id="memory-btn" class="icon-btn" type="button" title="記憶庫" aria-label="記憶庫" data-i18n-title="mem.title" data-i18n-aria="mem.title">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M13 3a8 8 0 0 0-8 8H2l3.9 3.9.1.1L10 11H7a6 6 0 1 1 1.76 4.24l-1.42 1.42A8 8 0 1 0 13 3zm-1 5v5l4.28 2.54.72-1.21-3.5-2.08V8H12z"/></svg>
+    </button>
     <button id="msg-search-btn" class="icon-btn" title="搜尋訊息（Ctrl+F）" data-i18n-title="search.open" aria-label="搜尋訊息（Ctrl+F）" data-i18n-aria="search.open">
       <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
     </button>
@@ -586,6 +589,11 @@
         <input id="ai-maxtokens" class="modal-input-field" type="number" min="256" max="32000" step="256">
       </label>
       <label class="ai-field">
+        <span data-i18n="ai.memoryEvery">每幾回合自動整理記憶（0 = 只手動）</span>
+        <input id="ai-memory-every" class="modal-input-field" type="number" min="0" max="50" step="1">
+        <small data-i18n="ai.memoryEveryHint">整理時會多呼叫一次 AI，會多用一點額度</small>
+      </label>
+      <label class="ai-field">
         <span data-i18n="ai.extraPrompt">額外指示（文風、禁忌、世界觀等，可留空）</span>
         <textarea id="ai-extra" class="modal-input-field" rows="4"></textarea>
       </label>
@@ -593,6 +601,31 @@
     <div class="modal-actions">
       <button class="modal-btn btn-primary" id="ai-settings-done" type="button" style="width:100%;" data-i18n="settings.done">完成</button>
     </div>
+  </div>
+</div>
+
+<!-- ── 記憶庫（memory-ui.js） ── -->
+<div id="memory-overlay" role="dialog" aria-modal="true" aria-labelledby="memory-title">
+  <div class="modal-box memory-box">
+    <div class="memory-head">
+      <div class="modal-title" id="memory-title" data-i18n="mem.title">記憶庫</div>
+      <button type="button" id="memory-extract-btn" class="memory-head-btn" data-i18n="mem.extractNow">從最近對話整理</button>
+      <button type="button" id="memory-close" class="chat-status-close" aria-label="關閉" data-i18n-aria="a11y.close">✕</button>
+    </div>
+    <p class="memory-hint" data-i18n="mem.hint">AI 回覆時會參考這些記憶。你寫的或改過的記憶，AI 不會改動或刪除；📌 釘選的每回合都會帶上。</p>
+    <div class="memory-filters" id="memory-filters" role="tablist"></div>
+    <form class="memory-add" id="memory-add-form" autocomplete="off">
+      <div class="memory-add-row">
+        <select id="memory-add-scope" class="modal-input-field"></select>
+        <select id="memory-add-member" class="modal-input-field"></select>
+      </div>
+      <textarea id="memory-add-text" class="modal-input-field" rows="2" maxlength="300" placeholder="寫下要讓 AI 記住的事…" data-i18n-placeholder="mem.addPh"></textarea>
+      <div class="memory-add-row">
+        <input id="memory-add-keywords" class="modal-input-field" type="text" placeholder="關鍵字（逗號分隔，可留空）" data-i18n-placeholder="mem.keywordsPh">
+        <button type="submit" class="memory-head-btn" data-i18n="mem.add">新增</button>
+      </div>
+    </form>
+    <div id="memory-list" class="memory-list"></div>
   </div>
 </div>
 
@@ -671,7 +704,9 @@
 <script src="site.js?v=20261130b"></script>
 <script src="guide.js?v=20261130b"></script>
 <script src="filter.js?v=20261130b"></script>
-<script src="ai.js?v=20261210a"></script>
-<script src="chat.js?v=20261210a"></script>
+<script src="ai.js?v=20261210b"></script>
+<script src="memory.js?v=20261210b"></script>
+<script src="chat.js?v=20261210b"></script>
+<script src="memory-ui.js?v=20261210b"></script>
 </body>
 </html>

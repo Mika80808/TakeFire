@@ -181,3 +181,135 @@
   /* iOS 小於 16px 的輸入框一聚焦就整頁放大 */
   #chat-input { font-size: 16px; }
 }
+
+/* ══════════════════════════════════════════════════════════
+   記憶庫（memory-ui.js）
+══════════════════════════════════════════════════════════ */
+#memory-overlay [hidden] { display: none !important; }
+#memory-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-modal);
+  background: rgb(0 0 0 / 0.20);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+#memory-overlay.open { display: flex; }
+.memory-box {
+  width: 560px;
+  max-width: 100%;
+  height: min(720px, calc(100dvh - 32px));
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px;
+  text-align: left;
+}
+.memory-head { display: flex; align-items: center; gap: 8px; }
+.memory-head .modal-title { flex: 1; margin: 0; text-align: left; }
+.memory-head-btn {
+  flex-shrink: 0;
+  padding: 7px 12px;
+  border: none;
+  border-radius: var(--radius-md);
+  background: var(--c-button);
+  color: #fff;
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+.memory-head-btn:disabled { opacity: 0.5; cursor: default; }
+.memory-hint { margin: 0; font-size: 12px; line-height: 1.6; color: var(--c-text-mute); }
+
+.memory-filters { display: flex; flex-wrap: wrap; gap: 6px; }
+.memory-chip {
+  padding: 5px 11px;
+  border: 1px solid var(--c-primary-border);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--c-text-mute);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.memory-chip.active { background: var(--c-button); border-color: transparent; color: #fff; }
+
+.memory-add {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px;
+  border-radius: var(--radius-lg);
+  background: var(--c-primary-mute);
+}
+.memory-add-row { display: flex; gap: 6px; align-items: center; }
+.memory-add .modal-input-field,
+.memory-item .modal-input-field {
+  display: block;
+  margin: 0;
+  padding: 8px 10px;
+  font-size: 13px;
+}
+.memory-add-row .modal-input-field { flex: 1; min-width: 0; }
+.memory-add textarea, .memory-item textarea { resize: vertical; line-height: 1.6; }
+
+.memory-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-right: 2px;
+}
+.memory-empty { padding: 32px 8px; text-align: center; font-size: 13px; color: var(--c-text-mute); line-height: 1.6; }
+.memory-item {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border: 1px solid var(--c-primary-border);
+  border-radius: var(--radius-lg);
+}
+.memory-item.pinned { border-color: var(--c-accent); }
+.memory-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 11px; }
+.memory-tag {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--c-primary-mute);
+  color: var(--c-text-mute);
+}
+.memory-tag.scope-member { color: var(--c-accent); }
+.memory-tag.scope-chapter { color: var(--c-text); }
+.memory-keywords { color: var(--c-text-mute); }
+.memory-text { font-size: 13.5px; line-height: 1.65; color: var(--c-text); white-space: pre-wrap; overflow-wrap: anywhere; }
+.memory-acts, .memory-edit-actions { display: flex; justify-content: flex-end; gap: 4px; }
+.memory-act {
+  min-width: 32px;
+  height: 30px;
+  padding: 0 8px;
+  border: none;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--c-text-mute);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.memory-act:hover { background: var(--c-primary-mute); color: var(--c-text); }
+.memory-act.on { color: var(--c-accent); }
+.memory-act.danger:hover { color: var(--c-danger); }
+.memory-act.primary { background: var(--c-button); color: #fff; }
+
+@media (max-width: 768px) {
+  #memory-overlay { padding: 0; align-items: stretch; }
+  .memory-box { height: 100dvh; border-radius: 0; max-width: none; width: 100%; padding: 16px 14px calc(16px + env(safe-area-inset-bottom)); }
+  .memory-add .modal-input-field, .memory-item .modal-input-field { font-size: 16px; }
+}
+/* 📌 是彩色 emoji，顏色變數改不動它；未釘選時用淡化區分 */
+.memory-act.pin:not(.on) { filter: grayscale(1); opacity: 0.45; }
+.memory-act.pin:not(.on):hover { opacity: 0.8; }

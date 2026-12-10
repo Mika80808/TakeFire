@@ -10,10 +10,10 @@ Story Mode（左欄章節資料夾、中欄對話、右欄事件與歌單）＋ 
 
 ## 技術棧
 
-- 純前端、無打包工具：`index.html` 依序載入 `core.js → story.js → site.js → guide.js → filter.js → ai.js → chat.js`
+- 純前端、無打包工具：`index.html` 依序載入 `core.js → story.js → site.js → guide.js → filter.js → ai.js → memory.js → chat.js → memory-ui.js`
   （classic script，彼此以全域函式與 `S`／`SS` 狀態物件溝通，順序不可亂）
 - 本機執行：`npm run dev`（python http.server，port 3000）
-- 檢查：`npm run check`（node --check 全部 js）、`npm test`（node:test，測 `ai.js` 純函數）
+- 檢查：`npm run check`（node --check 全部 js）、`npm test`（node:test，測 `ai.js`／`memory.js` 純函數）
 - 儲存：localStorage（設定、資料夾結構）＋ IndexedDB（訊息、圖片、音樂）
 
 ## 與官網共存（踩到會毀資料）
@@ -31,7 +31,9 @@ Story Mode（左欄章節資料夾、中欄對話、右欄事件與歌單）＋ 
 | `ai.js` | AI 供應商純函數層（從 NewWorld `aiProviders.ts` 移植）：請求組裝、串流解析、錯誤翻譯、`buildRoleplayPrompt`。不碰 DOM，Node 測得到 |
 | `chat.js` | 對話框、`callAI`（timeout／retry／停止）、AI 設定視窗、章節摘要編輯 |
 | `chat.css` | 上述 UI 的樣式，顏色只用 `style.css` 的 `--c-*` 主題變數 |
-| `tests/ai.test.js` | `ai.js` 的單元測試 |
+| `memory.js` | 記憶系統純函數：正規化、注入挑選、AI 整理的 prompt／解析／合併、LOD 淘汰 |
+| `memory-ui.js` | 回覆後自動整理記憶、記憶庫視窗（篩選、新增、編輯、釘選、刪除＋復原） |
+| `tests/*.test.js` | `ai.js`、`memory.js` 的單元測試 |
 | `reference/newworld/` | NewWorld 原始碼（原本的 CLAUDE.md 改名為 `NEWWORLD_CLAUDE.md`，避免被當成本專案規則自動載入），**唯讀參考**，之後移植記憶與 Google 登入時用。不會被載入、不會部署，移植完就刪 |
 
 ## 對話資料流
@@ -46,6 +48,18 @@ Story Mode（左欄章節資料夾、中欄對話、右欄事件與歌單）＋ 
   - prompt：其他章節摘要 → 目前章節（含母資料夾）摘要 → 本章事件（`folder.notes`）→ 最近 30 則對話（總長 12000 字內，從舊的丟）→ 新輸入
   - 空區塊整段省略，不放「（無）」佔位
 - 章節摘要存在 `folder.summary`，跟著 `tfrp_v2` 與備份走。入口：中欄標題旁的文件圖示、資料夾右鍵選單
+
+## 記憶系統
+
+- 存在 `S.memories`，跟著 `tfrp_v2` 與備份走。每條 `{ id, scope, memberId, folderId, text, keywords, pinned, source, createdAt, updatedAt, lastUsedAt }`
+- 三種範圍：`band`（樂團共同）、`member`（掛團員 id，改名不會斷）、`chapter`（掛資料夾 id）
+- 注入（`selectMemoriesForPrompt`）：釘選 → 本章 → 對話中被提到的團員 → 關鍵字命中 → 其餘樂團記憶；上限 24 條／3500 字。
+  團員記憶只在那位團員被提到時才帶，不然模型會讓沒出場的人插話。prompt 標題寫明「不代表此刻在場」
+- 來源：玩家手寫（`manual`），或每 N 回合（AI 設定的 `memoryEvery`，預設 6，0＝只手動）另外呼叫一次 AI 整理成 JSON（`ai`）
+- ⚠️ 手寫與釘選的記憶 AI 不能改、淘汰也不動；玩家改過內容的 AI 記憶轉成 `manual`
+- AI 回的 `memberId` 不在團員名單上就降為 `band`，不然那條永遠不會被注入
+- 上限 300 條，超過先淘汰最久沒用到的 AI 記憶；無變更時回傳原 reference
+- 自動整理失敗不顯示成錯誤、計數不歸零（下回合再試）；不蓋掉對話框上的錯誤訊息
 
 ## AI 設定
 
@@ -66,4 +80,4 @@ Story Mode（左欄章節資料夾、中欄對話、右欄事件與歌單）＋ 
 
 ## 下一步（見 TODO.md）
 
-記憶系統、Google 登入＋Supabase 雲端存檔（`takefire_saves` 表已建好）。
+Google 登入＋Supabase 雲端存檔（`takefire_saves` 表已建好）。
