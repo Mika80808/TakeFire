@@ -115,3 +115,18 @@ test('Prompt：最近對話超過字數上限時從最舊的丟', () => {
   assert.doesNotMatch(prompt, /S0：/);
   assert.match(prompt, /S29：/);
 });
+
+test('溫度：留空不送、GPT-5 不送、Anthropic 上限 1、超出範圍夾住', () => {
+  assert.equal(ai.normalizeConfig({ temperature: '' }).temperature, null);
+  assert.equal(ai.normalizeConfig({ temperature: 5 }).temperature, 2);
+  const g = ai.buildChatRequest({ provider: 'gemini', apiKey: 'k', model: 'gemini-3-flash-preview', prompt: 'p', temperature: 0.8 });
+  assert.equal(g.body.generationConfig.temperature, 0.8);
+  const none = ai.buildChatRequest({ provider: 'gemini', apiKey: 'k', model: 'gemini-3-flash-preview', prompt: 'p', temperature: null });
+  assert.equal(none.body.generationConfig.temperature, undefined);
+  const gpt5 = ai.buildChatRequest({ provider: 'openai', apiKey: 'k', model: 'gpt-5', prompt: 'p', temperature: 0.8 });
+  assert.equal(gpt5.body.temperature, undefined);
+  const ds = ai.buildChatRequest({ provider: 'openai', baseUrl: 'https://api.deepseek.com/v1', apiKey: 'k', model: 'deepseek-chat', prompt: 'p', temperature: 1.3 });
+  assert.equal(ds.body.temperature, 1.3);
+  const cl = ai.buildChatRequest({ provider: 'anthropic', apiKey: 'k', model: 'claude-sonnet-5', prompt: 'p', temperature: 1.5 });
+  assert.equal(cl.body.temperature, 1);
+});

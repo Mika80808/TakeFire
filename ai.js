@@ -121,6 +121,7 @@
       maxTokens: DEFAULT_MAX_TOKENS,
       extraPrompt: '',
       memoryEvery: DEFAULT_MEMORY_EVERY,   // 每幾回合自動整理一次記憶，0 = 只手動
+      temperature: null,                   // null = 用供應商預設
       keys: {},   // 各供應商各記一把 Key，切回來不必重貼
     };
   }
@@ -140,8 +141,28 @@
       maxTokens: Number.isFinite(maxTokens) && maxTokens >= 256 ? Math.min(Math.round(maxTokens), 32000) : DEFAULT_MAX_TOKENS,
       extraPrompt: typeof raw.extraPrompt === 'string' ? raw.extraPrompt : '',
       memoryEvery: normalizeMemoryEvery(raw.memoryEvery),
+      temperature: normalizeTemperature(raw.temperature),
       keys: normalizeKeys(raw.keys),
     };
+  }
+
+  /** 空白或壞值 = 不送（用供應商預設）。0～2 是各家共同的範圍 */
+  function normalizeTemperature(v) {
+    if (v === undefined || v === null || String(v).trim() === '') return null;
+    const n = Number(v);
+    return Number.isFinite(n) ? Math.min(Math.max(n, 0), 2) : null;
+  }
+
+  /**
+   * 實際要送出的溫度；null 表示這次不帶 temperature 欄位。
+   * - GPT-5／o 系列只接受預設值，帶了任何 temperature 都回 400
+   * - Anthropic 上限是 1
+   */
+  function temperatureFor(provider, model, t) {
+    if (t === null || t === undefined) return null;
+    if (provider === 'openai' && /^(gpt-5|o[134])/.test(String(model).trim())) return null;
+    if (provider === 'anthropic') return Math.min(t, 1);
+    return t;
   }
 
   function normalizeMemoryEvery(v) {
@@ -188,6 +209,7 @@
     const model = String(o.model || '').trim() || meta.defaultModel;
     const maxTokens = o.maxTokens || DEFAULT_MAX_TOKENS;
     const system = String(o.system || '');
+    const temp = temperatureFor(meta.id, model, normalizeTemperature(o.temperature));
 
     if (meta.id === 'gemini') {
       const action = o.stream ? 'streamGenerateContent?alt=sse' : 'generateContent';
@@ -200,7 +222,7 @@
         body: {
           ...(system && !noSystem ? { systemInstruction: { parts: [{ text: system }] } } : {}),
           contents: [{ role: 'user', parts: [{ text: userText }] }],
-          generationConfig: { maxOutputTokens: maxTokens },
+          generationConfig: { maxOutputTokens: maxTokens, ...(temp !== null ? { temperature: temp } : {}) },
         },
       };
     }
@@ -218,6 +240,7 @@
         body: {
           model,
           max_tokens: maxTokens,
+          ...(temp !== null ? { temperature: temp } : {}),
           ...(system ? { system } : {}),
           messages: [{ role: 'user', content: o.prompt }],
           ...(o.stream ? { stream: true } : {}),
@@ -235,6 +258,7 @@
         model,
         messages,
         [openAITokenField(model)]: maxTokens,
+        ...(temp !== null ? { temperature: temp } : {}),
         ...(o.stream ? { stream: true } : {}),
       },
     };
@@ -454,7 +478,7 @@
   const api = {
     GEMINI_DEFAULT_MODEL, PROVIDERS, DEFAULT_MAX_TOKENS, DEFAULT_MEMORY_EVERY, PROMPT_LIMITS,
     providerMeta, normalizeBaseUrl, modelsForEndpoint,
-    defaultConfig, normalizeConfig, switchProvider, openAITokenField,
+    defaultConfig, normalizeConfig, switchProvider, openAITokenField, temperatureFor,
     buildChatRequest, extractText, extractStreamDelta, splitSSEEvents, dataLinesOf,
     unwrapProviderError, describeAIError, isRetryable, buildRoleplayPrompt,
   };

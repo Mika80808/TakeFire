@@ -92,10 +92,11 @@ function memStatus(text, { sticky = false } = {}) {
 }
 
 /** chat.js 在每則 AI 回覆存好後呼叫 */
-function afterReplyMemory(viewKey, usedIds) {
+function afterReplyMemory(viewKey, usedIds, { countTurn = true } = {}) {
   S.memories = TFMEM.touchMemories(S.memories, usedIds);
-  S.memoryMeta.turnsSinceExtract = (S.memoryMeta.turnsSinceExtract || 0) + 1;
+  if (countTurn) S.memoryMeta.turnsSinceExtract = (S.memoryMeta.turnsSinceExtract || 0) + 1;
   save();
+  if (!countTurn) return;
   const every = loadAIConfig().memoryEvery;
   if (every > 0 && S.memoryMeta.turnsSinceExtract >= every) runMemoryExtraction(viewKey, { auto: true });
 }

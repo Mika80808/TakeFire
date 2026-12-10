@@ -69,6 +69,9 @@ Story Mode（左欄章節資料夾、中欄對話、右欄事件與歌單）＋ 
 - Gemma 不支援 systemInstruction，`buildChatRequest` 會把 system 併進使用者訊息
 - 換供應商只能走 `switchProvider`（型號、端點、金鑰一起換；金鑰各家分開記在 `keys`）
 - 不要在讀取設定時把某個型號改寫成另一個（NewWorld 踩過：玩家選的型號重整後被偷換）
+- 溫度留空＝不送（用各家預設）；`temperatureFor` 對 GPT-5／o 系列不送（帶了就 400）、Anthropic 夾到 1
+- 「我的名字」寫的是 `S.roleLabels.player`（與左欄頭像標籤同一份），不在 AI 設定裡另存
+- 重新生成：舊回覆先從畫面拿掉，新回覆存好才從 IDB／資料夾刪舊的；失敗就放回畫面。重新生成不推進記憶整理的回合數
 - 錯誤一律顯示在對話框上方的狀態列＋重試鍵，用 `describeAIError` 講出下一步，不要只說「請檢查網路」
 
 ## 規則

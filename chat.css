@@ -313,3 +313,4 @@
 /* 📌 是彩色 emoji，顏色變數改不動它；未釘選時用淡化區分 */
 .memory-act.pin:not(.on) { filter: grayscale(1); opacity: 0.45; }
 .memory-act.pin:not(.on):hover { opacity: 0.8; }
+.chat-icon-btn:disabled { opacity: 0.35; cursor: default; background: transparent; }
