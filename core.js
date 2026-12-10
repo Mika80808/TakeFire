@@ -42,6 +42,12 @@ window.addEventListener('unhandledrejection', e => {
 /* ══════════════════════════════════════════════════════════
    IndexedDB — Posters & Song Covers
 ══════════════════════════════════════════════════════════ */
+// 遊戲版和官網可能放在同一個網域（同源會共用瀏覽器儲存空間），
+// 所以遊戲改用自己的資料庫名稱與 localStorage 前綴，絕不讀寫官網的資料。
+// 備份檔裡的鍵名維持官網原樣，官網備份可以直接匯入遊戲。
+const GAME_IDB_NAME = 'takefire_game_db';
+const GAME_LS_PREFIX = 'tfgame:';
+
 let _idb = null;
 
 let _idbPromise = null;
@@ -50,7 +56,7 @@ function openDB() {
   if (_idb) return Promise.resolve(_idb);
   if (_idbPromise) return _idbPromise;
   _idbPromise = new Promise((resolve, reject) => {
-    const req = indexedDB.open('tak_fire_db', 5);
+    const req = indexedDB.open(GAME_IDB_NAME, 5);
     req.onupgradeneeded = e => {
       const db = e.target.result;
       if (!db.objectStoreNames.contains('posters')) {
@@ -1783,14 +1789,14 @@ function getSafeLocalStorage() {
 function lsGet(key) {
   const s = getSafeLocalStorage();
   if (s) {
-    try { return s.getItem(key); } catch (_) {}
+    try { return s.getItem(GAME_LS_PREFIX + key); } catch (_) {}
   }
   return _memStorageFallback.has(key) ? _memStorageFallback.get(key) : null;
 }
 function lsSet(key, value) {
   const s = getSafeLocalStorage();
   if (s) {
-    s.setItem(key, value);
+    s.setItem(GAME_LS_PREFIX + key, value);
     return true;
   }
   _memStorageFallback.set(key, String(value));
@@ -1799,7 +1805,7 @@ function lsSet(key, value) {
 function lsRemove(key) {
   const s = getSafeLocalStorage();
   if (s) {
-    try { s.removeItem(key); } catch (_) {}
+    try { s.removeItem(GAME_LS_PREFIX + key); } catch (_) {}
   }
   _memStorageFallback.delete(key);
 }

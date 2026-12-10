@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>Take Fire Official Site</title>
+<title>Take Fire 遊戲</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Huninn&family=Noto+Sans+TC:wght@300;400&family=Noto+Serif+TC:wght@600&display=swap" rel="stylesheet">
@@ -380,6 +380,23 @@
   <!-- 訊息列表模式 -->
   <div id="message-list"></div>
 
+  <!-- 遊戲對話框：輸入台詞或行動，AI 接著回覆（chat.js） -->
+  <div id="chat-composer-wrap">
+    <div id="chat-status" role="status" aria-live="polite"></div>
+    <form id="chat-composer" autocomplete="off">
+      <button type="button" id="chat-settings-btn" class="chat-icon-btn" title="AI 設定" aria-label="AI 設定">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M19.14 12.94a7.14 7.14 0 0 0 .05-.94 7.14 7.14 0 0 0-.05-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.61-.22l-2.39.96a7.03 7.03 0 0 0-1.62-.94l-.36-2.54A.5.5 0 0 0 13.9 2h-3.8a.5.5 0 0 0-.49.42l-.36 2.54c-.58.24-1.12.56-1.62.94l-2.39-.96a.5.5 0 0 0-.61.22L2.71 8.48a.5.5 0 0 0 .12.64l2.03 1.58a7.14 7.14 0 0 0 0 1.88l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32c.13.22.39.3.61.22l2.39-.96c.5.38 1.04.7 1.62.94l.36 2.54c.05.24.25.42.49.42h3.8c.24 0 .44-.18.49-.42l.36-2.54c.58-.24 1.12-.56 1.62-.94l2.39.96c.22.08.48 0 .61-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z"/></svg>
+      </button>
+      <textarea id="chat-input" rows="1" placeholder="輸入你的行動或台詞…（Enter 送出，Shift+Enter 換行，空白送出讓 AI 接著寫）" aria-label="輸入你的行動或台詞"></textarea>
+      <button type="submit" id="chat-send-btn" class="chat-send-btn" title="送出" aria-label="送出">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M3.4 20.4 21 12 3.4 3.6 3.4 10.2 15 12 3.4 13.8z"/></svg>
+      </button>
+      <button type="button" id="chat-stop-btn" class="chat-send-btn stop" title="停止" aria-label="停止" hidden>
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>
+      </button>
+    </form>
+  </div>
+
   <!-- 快速捲動按鈕 -->
   <div class="scroll-action-btns">
     <button id="btn-scroll-top" class="scroll-btn" title="回到頂部" data-i18n-title="mid.scrollTop" aria-label="回到頂部" data-i18n-aria="mid.scrollTop">▲</button>
@@ -606,5 +623,6 @@
 <script src="site.js?v=20261130b"></script>
 <script src="guide.js?v=20261130b"></script>
 <script src="filter.js?v=20261130b"></script>
+<script src="chat.js?v=20261211a"></script>
 </body>
 </html>
