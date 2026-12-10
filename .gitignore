@@ -1,14 +1,7 @@
-node_modules/
-build/
-dist/
-coverage/
-.DS_Store
-*.log
-.claude/
-.vscode/
-.env*
-!.env.example
+# Personal backup exports (large, contains private story data)
+backups/
 
-# 個人素材與存檔備份（不進版控）
-RP 遊戲製作/
-RPworld-*.json
+# Local tooling, not part of the site
+.claude/
+.agents/
+scripts/
