@@ -6,6 +6,7 @@ import { act, renderHook } from '@testing-library/react';
 const api=vi.hoisted(()=>({upsert:vi.fn(),remove:vi.fn(),session:vi.fn(),listener:vi.fn()}));
 vi.mock('../../lib/supabase',()=>({
   isSupabaseConfigured:true,
+  SAVES_TABLE:'takefire_saves',
   supabase:{
     auth:{getSession:api.session,onAuthStateChange:api.listener},
     from:()=>({
