@@ -2047,10 +2047,10 @@ ${recentContext}
       <div className="flex flex-col items-center justify-center min-h-screen gap-6 px-6"
            style={{ background: 'var(--bg-base)' }}>
         <h1 className="text-2xl font-bold" style={{ color: 'var(--text-primary)' }}>
-          NewWorld
+          Take Fire
         </h1>
         <p className="text-sm text-center" style={{ color: 'var(--text-muted)' }}>
-          登入後開始你的異世界冒險
+          登入後繼續你的故事
         </p>
         <button
           onClick={handleGoogleLogin}

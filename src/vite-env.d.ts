@@ -1,5 +1,9 @@
 /// <reference types="vite/client" />
 
+interface ImportMetaEnv {
+  readonly VITE_SAVES_TABLE?: string;
+}
+
 declare module 'wa-sqlite/dist/wa-sqlite-async.mjs' {
   const SQLiteESMFactory: () => Promise<unknown>;
   export default SQLiteESMFactory;

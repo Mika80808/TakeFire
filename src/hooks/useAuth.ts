@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { User } from '@supabase/supabase-js'
-import { supabase, SaveSlot, isSupabaseConfigured } from '../lib/supabase'
+import { supabase, SaveSlot, isSupabaseConfigured, SAVES_TABLE } from '../lib/supabase'
 import { CURRENT_SCHEMA } from './useGameStore'
 
 // ─── Dev-only 登入繞過 ────────────────────────────────────────────────────────
@@ -147,7 +147,7 @@ export function useAuth() {
     return queueSlotOperation(key, async () => {
       if (lastSavedHashRef.current[key] === hash) return true // 未變更，跳過上傳
 
-      const { error } = await supabase!.from('saves').upsert({
+      const { error } = await supabase!.from(SAVES_TABLE).upsert({
         user_id: userId,
         slot_name: slotName,
         save_data: JSON.parse(snapshot),
@@ -169,7 +169,7 @@ export function useAuth() {
     if (!supabase) return null
 
     const { data, error } = await supabase
-      .from('saves')
+      .from(SAVES_TABLE)
       .select('save_data, schema_version')
       .eq('user_id', userId)
       .eq('slot_name', slotName)
@@ -188,7 +188,7 @@ export function useAuth() {
     // 不取 save_data：列清單只用到名稱與時間，整包存檔（可能數 MB）
     // 由 loadFromCloud 針對單一槽單獨取得
     const { data, error } = await supabase
-      .from('saves')
+      .from(SAVES_TABLE)
       .select('id, slot_name, schema_version, updated_at')
       .eq('user_id', userId)
       .order('updated_at', { ascending: false })
@@ -204,7 +204,7 @@ export function useAuth() {
     const key = `${userId}/${slotName}`
     return queueSlotOperation(key, async () => {
       const { error } = await supabase!
-        .from('saves')
+        .from(SAVES_TABLE)
         .delete()
         .eq('user_id', userId)
         .eq('slot_name', slotName)
