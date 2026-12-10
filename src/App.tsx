@@ -38,6 +38,7 @@ import { SaveSlot } from './lib/supabase';
 import { performanceMonitor } from './utils/performanceMonitor';
 import { applyViewportVars, clearViewportVars } from './utils/viewportVars';
 import { debounce } from './utils/debounce';
+import { readTakeFireBackupFile, parseTakeFireBackup, buildTakeFireDiaryEntries, mergeTakeFireDiary } from './utils/takeFireBackup';
 import { renderMarkdown, cleanNarrative, APPEAR_TAG_PATTERN, APPEAR_TAG_CAPTURE_PATTERN } from './utils/markdownParser';
 import { buildPrompt, BuildPromptDeps, BuildPromptResult } from './utils/promptBuilder';
 import { parseNpcImport, mergeImportedNpcs, mergeImportedFactions } from './utils/npcImport';
@@ -402,6 +403,8 @@ ${newPool.map((s, i) => `${i + 1}. ${s}`).join('\n')}`;
   const npcsRef = useRef(npcs);
   const lorebookEntriesRef = useRef(lorebookEntries);
   const factionsRef = useRef(factions);
+  // 官網備份匯入要 await 讀檔，讀完再合併；走 ref 才不會用選檔當下的舊日記清單
+  const diaryEntriesRef = useRef(diaryEntries);
   // 助理 GM 的設定集索引要在場景沒變時跳過重送，需要這兩個最新值
   const currentLocationRef = useRef(currentLocation);
   const appearingNpcsRef = useRef(appearingNpcs);
@@ -430,6 +433,7 @@ ${newPool.map((s, i) => `${i + 1}. ${s}`).join('\n')}`;
     npcsRef.current = npcs;
     lorebookEntriesRef.current = lorebookEntries;
     factionsRef.current = factions;
+    diaryEntriesRef.current = diaryEntries;
     currentLocationRef.current = currentLocation;
     appearingNpcsRef.current = appearingNpcs;
   });
@@ -1151,6 +1155,35 @@ ${poolText}
   // ─── NPC 批次匯入 ────────────────────────────────────────────────────────────
   // 比照 NPC_NEW：同時建立 npcs[]（好感度／記憶庫／釘選）與設定集條目（注入 prompt），
   // 只建一份的話角色會開不了記憶庫、或根本不進 prompt。同名先寫先贏。
+  // 官網（Story Mode）的備份檔 → 章節摘要變成日記，作為長期記憶。
+  // 重複匯入只會更新內容、不會重複新增，詳見 utils/takeFireBackup.ts。
+  const handleImportSiteBackup = async (file: File) => {
+    let payload: unknown;
+    try {
+      payload = await readTakeFireBackupFile(file);
+    } catch (e) {
+      showToast(`❌ ${e instanceof Error ? e.message : '備份檔讀取失敗'}`);
+      return;
+    }
+    const { chapters, errors } = parseTakeFireBackup(payload);
+    const incoming = buildTakeFireDiaryEntries(chapters);
+    if (incoming.length === 0) {
+      showToast(`❌ ${errors[0] ?? '備份裡的章節都還沒有摘要可以匯入'}`);
+      return;
+    }
+    // 提示訊息用 ref 算出的數字；實際寫入走 functional update（同一個 now，結果一致）
+    const now = Date.now();
+    const result = mergeTakeFireDiary(diaryEntriesRef.current, incoming, now);
+    setDiaryEntries(prev => mergeTakeFireDiary(prev, incoming, now).entries);
+    const parts = [
+      result.added ? `新增 ${result.added} 篇` : '',
+      result.updated ? `更新 ${result.updated} 篇` : '',
+    ].filter(Boolean);
+    showToast(parts.length
+      ? `📖 已匯入官網章節：${parts.join('、')}`
+      : '📖 官網章節都已是最新，沒有需要更新的');
+  };
+
   const handleImportNpcs = (rawJson: string) => {
     let parsed: unknown;
     try {
@@ -2732,6 +2765,7 @@ ${recentContext}
         onDiaryKeywordAdd={handleDiaryKeywordAdd}
         onDiaryKeywordRemove={handleDiaryKeywordRemove}
         onDeleteDiary={handleDeleteDiary}
+        onImportSiteBackup={handleImportSiteBackup}
         scanKeywords={scanKeywords}
       />
       </Suspense>}

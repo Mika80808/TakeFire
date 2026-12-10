@@ -16,6 +16,8 @@ interface DiaryModalProps {
   onDiaryKeywordAdd: (id: number, keyword: string) => void;
   onDiaryKeywordRemove: (id: number, keyword: string) => void;
   onDeleteDiary: (id: number) => void;
+  /** 匯入官網備份檔（zip／json），章節摘要變成日記 */
+  onImportSiteBackup?: (file: File) => Promise<void>;
   scanKeywords: (keywords: string[], depth?: number) => boolean;
 }
 
@@ -85,6 +87,7 @@ export const DiaryModal: React.FC<DiaryModalProps> = ({
   onDiaryKeywordAdd,
   onDiaryKeywordRemove,
   onDeleteDiary,
+  onImportSiteBackup,
   scanKeywords,
 }) => {
   const [editingDiaryId, setEditingDiaryId] = useState<number | null>(null);
@@ -94,6 +97,7 @@ export const DiaryModal: React.FC<DiaryModalProps> = ({
   const [isDiaryGenerating, setIsDiaryGenerating] = useState(false);
   const [expandedMergedIds, setExpandedMergedIds] = useState<number[]>([]);
   const [diarySearch, setDiarySearch] = useState('');
+  const [isImportingSite, setIsImportingSite] = useState(false);
 
   if (!isOpen) return null;
 
@@ -107,6 +111,16 @@ export const DiaryModal: React.FC<DiaryModalProps> = ({
     setIsDiaryGenerating(true);
     await onGenerateDiary();
     setIsDiaryGenerating(false);
+  };
+
+  const handleSiteBackupFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    // 清空才能連續匯入同一個檔案（否則 onChange 不會再觸發）
+    e.target.value = '';
+    if (!file || !onImportSiteBackup) return;
+    setIsImportingSite(true);
+    try { await onImportSiteBackup(file); }
+    finally { setIsImportingSite(false); }
   };
 
   const handleMergeClick = async () => {
@@ -236,6 +250,31 @@ export const DiaryModal: React.FC<DiaryModalProps> = ({
               <span className="text-base">💫</span>
               <span>融合日記</span>
             </button>
+
+            {onImportSiteBackup && (
+              <label
+                title="選官網「匯出全部」產生的備份檔，章節摘要會變成日記（重複匯入只會更新，不會重複新增）"
+                className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 text-sm font-bold transition"
+                style={{
+                  background: isImportingSite ? 'var(--btn-primary)' : 'transparent',
+                  color: 'var(--text-tab)',
+                  cursor: isImportingSite ? 'not-allowed' : 'pointer',
+                  opacity: isImportingSite ? 0.6 : 1,
+                }}
+                onMouseEnter={e => { if (!isImportingSite) e.currentTarget.style.background = 'var(--btn-primary-hover)'; }}
+                onMouseLeave={e => { if (!isImportingSite) e.currentTarget.style.background = 'transparent'; }}
+              >
+                <span className="text-base">{isImportingSite ? '⏳' : '🎸'}</span>
+                <span>匯入官網章節</span>
+                <input
+                  type="file"
+                  accept=".zip,.json,application/zip,application/json"
+                  onChange={handleSiteBackupFile}
+                  disabled={isImportingSite}
+                  className="hidden"
+                />
+              </label>
+            )}
           </div>
         </div>
 

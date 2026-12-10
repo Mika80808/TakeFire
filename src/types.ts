@@ -195,9 +195,14 @@ export interface DiaryEntry {
   text: string;
   isActive: boolean;
   keywords: string[];
-  source?: 'manual' | 'ai_generated' | 'merged';
+  source?: 'manual' | 'ai_generated' | 'merged' | 'imported';
   mergedFrom?: number[];
   isMerged?: boolean;
+  /**
+   * 從外部匯入時的來源鍵（例：官網章節摘要 `takefire:<資料夾id>:<筆記id>`）。
+   * 重複匯入時靠它找到同一篇來更新，而不是再新增一篇。見 utils/takeFireBackup.ts。
+   */
+  importKey?: string;
 }
 
 export interface MemoryEntry {
