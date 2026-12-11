@@ -3914,6 +3914,7 @@ $('msg-search-scope').addEventListener('change', performSearch);
 function anyOverlayOpen() {
   const shown = id => { const el = $(id); return !!el && getComputedStyle(el).display !== 'none'; };
   return shown('modal-overlay') || shown('settings-overlay') || shown('icon-picker-overlay')
+    || shown('ai-settings-overlay') || shown('memory-overlay') || shown('cloud-overlay')   // chat.js / memory-ui.js / cloud-ui.js
     || $('msg-search-overlay').classList.contains('open')
     || $('trash-confirm').classList.contains('open')
     || !!_msgMenuBtn

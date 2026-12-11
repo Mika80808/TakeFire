@@ -29,7 +29,15 @@ Object.assign(I18N['zh-TW'], {
   'chat.summaryTitle': '「%s」的章節摘要',
   'chat.summaryDesc': 'AI 回覆時會參考這段摘要。寫下這一章發生了什麼、目前的關係與狀態；其他章節的摘要也會當成前情提要一起送出。',
   'chat.summarySaved': '章節摘要已儲存',
+  'chat.summaryDraft': 'AI 草擬',
+  'chat.summaryDrafting': '草擬中…',
+  'chat.summaryDraftHint': 'AI 會參考你目前寫的內容、本章較早的經過、記憶和最近的對話，結果只填進下方欄位，按儲存才算數。',
+  'chat.summaryDraftFailed': '草擬失敗：%s',
   'chat.busy': '上一則還在回覆中',
+  'chat.regen': '重新生成最後一則回覆',
+  'chat.regenNone': '最後一則要是 AI 對你的回覆才能重新生成',
+  'ai.temperature': '溫度（0～2，越高越天馬行空；留空用預設）',
+  'ai.playerName': '我的名字（AI 會這樣稱呼你）',
   'msg.uploadEmpty': '在下方輸入第一句話開始故事，或點左側「匯入 .txt 檔案」帶入既有劇情',
   'ai.provider': '供應商',
   'ai.baseUrl': '端點',
@@ -40,6 +48,8 @@ Object.assign(I18N['zh-TW'], {
   'ai.modelHint': '可從清單挑，也可以直接輸入任何型號名稱',
   'ai.maxTokens': '單次回覆上限（tokens）',
   'ai.extraPrompt': '額外指示（文風、禁忌、世界觀等，可留空）',
+  'ai.memoryEvery': '每幾回合自動整理記憶（0 = 只手動）',
+  'ai.memoryEveryHint': '整理時會多呼叫一次 AI，會多用一點額度',
   'ai.saveFailed': '設定沒有存進瀏覽器（可能是無痕模式或空間已滿），重新整理後會消失',
 });
 Object.assign(I18N['en'], {
@@ -56,7 +66,15 @@ Object.assign(I18N['en'], {
   'chat.summaryTitle': 'Summary of “%s”',
   'chat.summaryDesc': 'The AI reads this when replying. Note what happened in this chapter and where things stand; other chapters’ summaries are sent as backstory too.',
   'chat.summarySaved': 'Chapter summary saved',
+  'chat.summaryDraft': 'AI draft',
+  'chat.summaryDrafting': 'Drafting…',
+  'chat.summaryDraftHint': 'The AI reads what you wrote, the chapter’s earlier recap, memories and recent messages. The draft only fills the box below; nothing is saved until you press Save.',
+  'chat.summaryDraftFailed': 'Draft failed: %s',
   'chat.busy': 'Still replying to the last message',
+  'chat.regen': 'Regenerate the last reply',
+  'chat.regenNone': 'The last message must be the AI’s reply to you',
+  'ai.temperature': 'Temperature (0–2, higher is wilder; blank = default)',
+  'ai.playerName': 'My name (what the AI calls you)',
   'msg.uploadEmpty': 'Type below to start the story, or import a .txt file from the left',
   'ai.provider': 'Provider',
   'ai.baseUrl': 'Endpoint',
@@ -67,6 +85,8 @@ Object.assign(I18N['en'], {
   'ai.modelHint': 'Pick from the list or type any model id',
   'ai.maxTokens': 'Max reply length (tokens)',
   'ai.extraPrompt': 'Extra instructions (style, limits, setting — optional)',
+  'ai.memoryEvery': 'Auto-update memories every N turns (0 = manual only)',
+  'ai.memoryEveryHint': 'Each update makes one extra AI call',
   'ai.saveFailed': 'Settings could not be saved in this browser (private mode or storage full); they will be lost on reload',
 });
 
@@ -236,6 +256,7 @@ function appendChatMsgToView(msg) {
 function setChatBusy(busy) {
   const btn = $('chat-send-btn');
   btn.classList.toggle('busy', !!busy);
+  $('chat-regen-btn').disabled = !!busy;
   const label = busy ? t('chat.stop') : t('chat.send');
   btn.title = label;
   btn.setAttribute('aria-label', label);
@@ -288,6 +309,15 @@ function buildChatContext(userInput, history, viewKey) {
     .map(m => ({ speaker: speakerOf(m), text: msgPlainText(m) }))
     .filter(r => r.text);
 
+  // 記憶：掃最近 5 則＋本回合輸入，決定哪些團員被提到、哪些關鍵字命中
+  const scanText = [...recent.slice(-5).map(r => `${r.speaker} ${r.text}`), userInput].join('\n');
+  const memories = TFMEM.selectMemoriesForPrompt(S.memories, {
+    folderId: folder?.id || null,
+    parentFolderId: parent?.id || null,
+    members: memberRefs(),
+    scanText,
+  });
+
   return {
     bandName: CHAT_BAND_NAME,
     playerName: getRoleLabel('player'),
@@ -296,14 +326,25 @@ function buildChatContext(userInput, history, viewKey) {
     })),
     chapter,
     otherChapters,
+    memories,
+    rollingSummary: S.rolling?.[rollingKey(viewKey)]?.text || '',
     recent,
     userInput,
     extraPrompt: loadAIConfig().extraPrompt,
   };
 }
 
+/** 團員的 id 與名字（記憶以 id 掛在團員身上，改名也不會斷） */
+function memberRefs() {
+  return (typeof SS !== 'undefined' ? SS.members : []).map(m => ({ id: m.id, name: m.name }));
+}
+
 /** 讓 AI 回覆最後一則玩家訊息。送出與重試共用 */
-async function generateReply(viewKey) {
+/**
+ * replacing：重新生成時被換掉的舊回覆。呼叫前已從畫面與 S.allMessages 拿掉，
+ * 但 IDB 與資料夾裡還留著——新回覆真的存好才刪舊的，失敗就放回去，不會兩頭落空。
+ */
+async function generateReply(viewKey, { replacing = null } = {}) {
   if (_chatBusy) return;
   const msgs = S.allMessages.slice();
   const last = msgs[msgs.length - 1];
@@ -353,7 +394,10 @@ async function generateReply(viewKey) {
     paint();
     el?.classList.remove('chat-streaming');
     await persistChatMsg(reply, viewKey);
+    if (replacing) await dropReplacedReply(replacing, viewKey);
     setChatStatus('');
+    // 重新生成不算新的一回合，不推進自動整理記憶的計數
+    afterReplyMemory(viewKey, ctx.memories.map(m => m.id), { countTurn: !replacing });
     // 回覆期間切走又切回來：畫面是從 IDB 重讀的，那時這則還沒存進去，要再畫一次
     if (!el?.isConnected && S.view === viewKey) renderMsgs().then(chatScrollToBottom);
   } catch (err) {
@@ -363,6 +407,7 @@ async function generateReply(viewKey) {
       paint();
       el?.classList.remove('chat-streaming');
       await persistChatMsg(reply, viewKey).catch(e => console.warn('persist partial reply:', e));
+      if (replacing) await dropReplacedReply(replacing, viewKey);
       setChatStatus(t('chat.stopped'));
     } else {
       // 回覆失敗：把半成品從畫面拿掉，最後一則仍是玩家的，按重試就能再要一次
@@ -372,6 +417,11 @@ async function generateReply(viewKey) {
         if (i >= 0) S.allMessages.splice(i, 1);
       }
       console.warn('AI reply failed:', err);
+      // 重新生成失敗：舊回覆原封不動放回畫面（IDB 與資料夾本來就沒動）
+      if (replacing && S.view === viewKey) {
+        appendChatMsgToView(replacing);
+        chatScrollToBottom();
+      }
       const aborted = err?.name === 'AbortError';
       setChatStatus(aborted ? TFAI.describeAIError(err) : tf('chat.failed', TFAI.describeAIError(err)),
         { retry: true, error: !aborted });
@@ -380,6 +430,37 @@ async function generateReply(viewKey) {
     _chatBusy = null;
     setChatBusy(false);
   }
+}
+
+/** 新回覆存好之後才真的刪掉舊的 */
+async function dropReplacedReply(old, viewKey) {
+  try {
+    await idbDeleteMessages([old.id]);
+  } catch (e) { console.warn('drop replaced reply:', e); }
+  const folder = viewKey === null ? null : S.folders.find(f => f.id === viewKey);
+  if (folder) folder.msgIds = folder.msgIds.filter(id => id !== old.id);
+  else adjustUnclassifiedCount(-1);
+  save();
+  renderFolders();
+}
+
+/** 重新生成最後一則 AI 回覆 */
+function regenerateLast() {
+  if (_chatBusy) { setChatStatus(t('chat.busy')); return; }
+  const msgs = S.allMessages;
+  const last = msgs[msgs.length - 1];
+  const prev = msgs[msgs.length - 2];
+  if (!last || last.type !== 'msg' || roleOf(last.name) !== 'character' || isSystemDividerMsg(last.name)
+      || !prev || roleOf(prev.name) !== 'player') {
+    setChatStatus(t('chat.regenNone'));
+    return;
+  }
+  const viewKey = S.view;
+  clearSel();
+  S.allMessages = msgs.slice(0, -1);
+  $('message-list').querySelector(`[data-id="${CSS.escape(last.id)}"]`)?.remove();
+  setChatStatus('');
+  generateReply(viewKey, { replacing: last });
 }
 
 async function sendChat() {
@@ -431,6 +512,7 @@ $('chat-send-btn').addEventListener('click', () => {
   if (_chatBusy) { _chatBusy.ctrl.abort(); return; }
   sendChat();
 });
+$('chat-regen-btn').addEventListener('click', regenerateLast);
 $('chat-retry-btn').addEventListener('click', () => {
   setChatStatus('');
   generateReply(S.view);
@@ -454,9 +536,76 @@ function editChapterSummary(folderId) {
       if (val === null) return;
       folder.summary = String(val).trim();
       save();
+      updateChatHeader();
       showUndoToast(t('chat.summarySaved'));
     },
   });
+  // showModal 開 textarea 時會把自訂區塊藏起來；這裡另外放「AI 草擬」列在欄位上方
+  const body = $('modal-custom-body');
+  body.style.display = 'block';
+  body.innerHTML = `<div class="summary-draft-row">
+      <button type="button" class="modal-btn btn-cancel" id="summary-draft-btn">✨ ${escapeHtmlChat(t('chat.summaryDraft'))}</button>
+      <span class="summary-draft-hint" id="summary-draft-hint">${escapeHtmlChat(t('chat.summaryDraftHint'))}</span>
+    </div>`;
+  $('summary-draft-btn').addEventListener('click', () => draftChapterSummary(folder));
+}
+
+function escapeHtmlChat(s) {
+  return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+let _summaryDraftCtl = null;
+async function draftChapterSummary(folder) {
+  const btn = $('summary-draft-btn');
+  const hint = $('summary-draft-hint');
+  const area = $('modal-textarea-field');
+  if (!btn || _summaryDraftCtl) return;
+  const label = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = t('chat.summaryDrafting');
+
+  // 本章訊息：正在看這一章就用畫面上的，不然去 IDB 撈
+  let msgs = S.view === folder.id ? S.allMessages : [];
+  if (S.view !== folder.id && typeof idbGetMessagesByIds === 'function') {
+    try { msgs = (await idbGetMessagesByIds(folder.msgIds || [])).filter(Boolean).sort((x, y) => (x.ts || 0) - (y.ts || 0) || (x.seq || 0) - (y.seq || 0)); } catch { msgs = []; }
+  }
+  const lines = msgs.filter(m => m && m.type === 'msg').slice(-40)
+    .map(m => ({ speaker: speakerOf(m), text: msgPlainText(m) })).filter(r => r.text);
+  const chapterIds = new Set([folder.id, folder.parentId].filter(Boolean));
+  const memories = (S.memories || [])
+    .filter(m => m.scope === 'chapter' ? chapterIds.has(m.folderId) : m.pinned)
+    .slice(0, 20).map(m => m.text);
+
+  const { system, prompt } = TFMEM.buildChapterSummaryPrompt({
+    bandName: CHAT_BAND_NAME,
+    playerName: getRoleLabel('player'),
+    chapterName: folder.name,
+    current: area.value.trim(),
+    rolling: S.rolling?.[folder.id]?.text || '',
+    lines,
+    memories,
+  });
+  const ctl = new AbortController();
+  _summaryDraftCtl = ctl;
+  try {
+    const raw = await callAI(system, prompt, { signal: ctl.signal });
+    const text = TFMEM.cleanSummaryText(raw, 2000);
+    if (!text) throw Object.assign(new Error('empty'), { code: 'EMPTY_REPLY' });
+    // 視窗在等待期間被關掉或換成別的視窗：不要寫進別人的欄位
+    if ($('summary-draft-btn') === btn && $('modal-overlay').style.display !== 'none') {
+      area.value = text;
+      area.focus();
+      hint.textContent = t('chat.summaryDraftHint');
+    }
+  } catch (err) {
+    if (ctl.signal.aborted) return;
+    console.warn('chapter summary draft failed:', err);
+    if ($('summary-draft-hint') === hint) hint.textContent = tf('chat.summaryDraftFailed', TFAI.describeAIError(err));
+  } finally {
+    _summaryDraftCtl = null;
+    btn.disabled = false;
+    btn.textContent = label;
+  }
 }
 
 function updateChatHeader() {
@@ -506,6 +655,8 @@ function renderAISettings() {
   fillOptions($('ai-model-list'), TFAI.modelsForEndpoint(meta.id, cfg.baseUrl));
   $('ai-maxtokens').value = cfg.maxTokens;
   $('ai-extra').value = cfg.extraPrompt;
+  $('ai-memory-every').value = cfg.memoryEvery;
+  $('ai-temperature').value = cfg.temperature ?? '';
 }
 
 function readAISettingsForm() {
@@ -516,11 +667,15 @@ function readAISettingsForm() {
     model: $('ai-model').value,
     maxTokens: $('ai-maxtokens').value,
     extraPrompt: $('ai-extra').value,
+    memoryEvery: $('ai-memory-every').value,
+    temperature: $('ai-temperature').value,
   };
 }
 
 function openAISettings() {
   _aiDraft = loadAIConfig();
+  // 玩家名字與左欄頭像下的「玩家」標籤是同一個值（S.roleLabels.player），不另存一份
+  $('ai-player-name').value = getRoleLabel('player');
   const sel = $('ai-provider');
   if (!sel.options.length) {
     TFAI.PROVIDERS.forEach(p => {
@@ -537,6 +692,13 @@ function openAISettings() {
 
 function closeAISettings() {
   readAISettingsForm();
+  const name = $('ai-player-name').value.trim().slice(0, 40);
+  if (name && name !== getRoleLabel('player')) {
+    S.roleLabels.player = name;
+    save();
+    updateAvatarSlotUI();
+    renderMsgs();
+  }
   const ok = saveAIConfig(_aiDraft);
   $('ai-settings-overlay').classList.remove('open');
   if (!ok) showModal({ title: t('chat.settings'), desc: t('ai.saveFailed'), confirmText: t('msg.gotIt') });

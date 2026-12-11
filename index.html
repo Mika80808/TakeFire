@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Huninn&family=Noto+Sans+TC:wght@300;400&family=Noto+Serif+TC:wght@600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css?v=20261130b">
-<link rel="stylesheet" href="chat.css?v=20261210a">
+<link rel="stylesheet" href="chat.css?v=20261211a">
 </head>
 <body>
 <div id="bg-layer"></div>
@@ -26,6 +26,11 @@
   <div id="topbar-right">
     <button id="mobile-right-btn" title="事件與歌單" aria-label="事件與歌單">
       <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M19 4h-1V2h-2v2H8V2H6v2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V10h14v10zM5 8V6h14v2H5z"/></svg>
+    </button>
+    <button id="cloud-btn" title="雲端存檔" aria-label="雲端存檔" data-i18n-title="cloud.title" data-i18n-aria="cloud.title">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M19.35 10.04A7.49 7.49 0 0 0 12 4C9.11 4 6.6 5.64 5.35 8.04A5.994 5.994 0 0 0 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96z"/></svg>
+      <span data-i18n="cloud.btn">雲端</span>
+      <i class="cloud-dot" aria-hidden="true"></i>
     </button>
     <input type="file" id="import-backup-input" accept=".zip,.json" hidden>
     <button id="import-all-btn" title="匯入備份" aria-label="匯入備份" data-i18n-title="topbar.importTip" data-i18n-aria="topbar.importTip">
@@ -376,6 +381,9 @@
     <button id="chapter-summary-btn" class="icon-btn" type="button" title="章節摘要" aria-label="章節摘要" data-i18n-title="chat.summaryTip" data-i18n-aria="chat.summaryTip" hidden>
       <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M14 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z"/></svg>
     </button>
+    <button id="memory-btn" class="icon-btn" type="button" title="記憶庫" aria-label="記憶庫" data-i18n-title="mem.title" data-i18n-aria="mem.title">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M13 3a8 8 0 0 0-8 8H2l3.9 3.9.1.1L10 11H7a6 6 0 1 1 1.76 4.24l-1.42 1.42A8 8 0 1 0 13 3zm-1 5v5l4.28 2.54.72-1.21-3.5-2.08V8H12z"/></svg>
+    </button>
     <button id="msg-search-btn" class="icon-btn" title="搜尋訊息（Ctrl+F）" data-i18n-title="search.open" aria-label="搜尋訊息（Ctrl+F）" data-i18n-aria="search.open">
       <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
     </button>
@@ -402,6 +410,9 @@
         <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.49.49 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.48.48 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96a.48.48 0 0 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg>
       </button>
       <textarea id="chat-input" rows="1" placeholder="輸入你的行動或對白…" data-i18n-placeholder="chat.placeholder" enterkeyhint="send"></textarea>
+      <button type="button" id="chat-regen-btn" class="chat-icon-btn" title="重新生成最後一則回覆" aria-label="重新生成最後一則回覆" data-i18n-title="chat.regen" data-i18n-aria="chat.regen">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M17.65 6.35A7.96 7.96 0 0 0 12 4a8 8 0 1 0 7.75 10h-2.08A6 6 0 1 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg>
+      </button>
       <button type="button" id="chat-send-btn" class="chat-send-btn" title="送出" aria-label="送出" data-i18n-title="chat.send" data-i18n-aria="chat.send">
         <svg class="chat-ico-send" viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M2.01 21 23 12 2.01 3 2 10l15 2-15 2z"/></svg>
         <svg class="chat-ico-stop" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>
@@ -586,6 +597,19 @@
         <input id="ai-maxtokens" class="modal-input-field" type="number" min="256" max="32000" step="256">
       </label>
       <label class="ai-field">
+        <span data-i18n="ai.playerName">我的名字（AI 會這樣稱呼你）</span>
+        <input id="ai-player-name" class="modal-input-field" type="text" maxlength="40" autocomplete="off">
+      </label>
+      <label class="ai-field">
+        <span data-i18n="ai.temperature">溫度（0～2，越高越天馬行空；留空用預設）</span>
+        <input id="ai-temperature" class="modal-input-field" type="number" min="0" max="2" step="0.1" placeholder="—">
+      </label>
+      <label class="ai-field">
+        <span data-i18n="ai.memoryEvery">每幾回合自動整理記憶（0 = 只手動）</span>
+        <input id="ai-memory-every" class="modal-input-field" type="number" min="0" max="50" step="1">
+        <small data-i18n="ai.memoryEveryHint">整理時會多呼叫一次 AI，會多用一點額度</small>
+      </label>
+      <label class="ai-field">
         <span data-i18n="ai.extraPrompt">額外指示（文風、禁忌、世界觀等，可留空）</span>
         <textarea id="ai-extra" class="modal-input-field" rows="4"></textarea>
       </label>
@@ -593,6 +617,42 @@
     <div class="modal-actions">
       <button class="modal-btn btn-primary" id="ai-settings-done" type="button" style="width:100%;" data-i18n="settings.done">完成</button>
     </div>
+  </div>
+</div>
+
+<!-- ── 記憶庫（memory-ui.js） ── -->
+<div id="memory-overlay" role="dialog" aria-modal="true" aria-labelledby="memory-title">
+  <div class="modal-box memory-box">
+    <div class="memory-head">
+      <div class="modal-title" id="memory-title" data-i18n="mem.title">記憶庫</div>
+      <button type="button" id="memory-extract-btn" class="memory-head-btn" data-i18n="mem.extractNow">從最近對話整理</button>
+      <button type="button" id="memory-close" class="chat-status-close" aria-label="關閉" data-i18n-aria="a11y.close">✕</button>
+    </div>
+    <p class="memory-hint" data-i18n="mem.hint">AI 回覆時會參考這些記憶。你寫的或改過的記憶，AI 不會改動或刪除；📌 釘選的每回合都會帶上。</p>
+    <div class="memory-filters" id="memory-filters" role="tablist"></div>
+    <form class="memory-add" id="memory-add-form" autocomplete="off">
+      <div class="memory-add-row">
+        <select id="memory-add-scope" class="modal-input-field"></select>
+        <select id="memory-add-member" class="modal-input-field"></select>
+      </div>
+      <textarea id="memory-add-text" class="modal-input-field" rows="2" maxlength="300" placeholder="寫下要讓 AI 記住的事…" data-i18n-placeholder="mem.addPh"></textarea>
+      <div class="memory-add-row">
+        <input id="memory-add-keywords" class="modal-input-field" type="text" placeholder="關鍵字（逗號分隔，可留空）" data-i18n-placeholder="mem.keywordsPh">
+        <button type="submit" class="memory-head-btn" data-i18n="mem.add">新增</button>
+      </div>
+    </form>
+    <div id="memory-list" class="memory-list"></div>
+  </div>
+</div>
+
+<!-- ── 雲端存檔（cloud-ui.js） ── -->
+<div id="cloud-overlay" role="dialog" aria-modal="true" aria-labelledby="cloud-title">
+  <div class="modal-box cloud-box">
+    <div class="memory-head">
+      <div class="modal-title" id="cloud-title" data-i18n="cloud.title">雲端存檔</div>
+      <button type="button" id="cloud-close" class="chat-status-close" aria-label="關閉" data-i18n-aria="a11y.close">✕</button>
+    </div>
+    <div id="cloud-body" class="cloud-body"></div>
   </div>
 </div>
 
@@ -671,7 +731,11 @@
 <script src="site.js?v=20261130b"></script>
 <script src="guide.js?v=20261130b"></script>
 <script src="filter.js?v=20261130b"></script>
-<script src="ai.js?v=20261210a"></script>
-<script src="chat.js?v=20261210a"></script>
+<script src="ai.js?v=20261211a"></script>
+<script src="memory.js?v=20261211a"></script>
+<script src="chat.js?v=20261211a"></script>
+<script src="memory-ui.js?v=20261211a"></script>
+<script src="cloud.js?v=20261211a"></script>
+<script src="cloud-ui.js?v=20261211a"></script>
 </body>
 </html>

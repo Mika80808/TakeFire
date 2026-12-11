@@ -181,3 +181,204 @@
   /* iOS 小於 16px 的輸入框一聚焦就整頁放大 */
   #chat-input { font-size: 16px; }
 }
+
+/* ══════════════════════════════════════════════════════════
+   記憶庫（memory-ui.js）
+══════════════════════════════════════════════════════════ */
+#memory-overlay [hidden] { display: none !important; }
+#memory-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-modal);
+  background: rgb(0 0 0 / 0.20);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+#memory-overlay.open { display: flex; }
+.memory-box {
+  width: 560px;
+  max-width: 100%;
+  height: min(720px, calc(100dvh - 32px));
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px;
+  text-align: left;
+}
+.memory-head { display: flex; align-items: center; gap: 8px; }
+.memory-head .modal-title { flex: 1; margin: 0; text-align: left; }
+.memory-head-btn {
+  flex-shrink: 0;
+  padding: 7px 12px;
+  border: none;
+  border-radius: var(--radius-md);
+  background: var(--c-button);
+  color: #fff;
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+.memory-head-btn:disabled { opacity: 0.5; cursor: default; }
+.memory-hint { margin: 0; font-size: 12px; line-height: 1.6; color: var(--c-text-mute); }
+
+.memory-filters { display: flex; flex-wrap: wrap; gap: 6px; }
+.memory-chip {
+  padding: 5px 11px;
+  border: 1px solid var(--c-primary-border);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--c-text-mute);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.memory-chip.active { background: var(--c-button); border-color: transparent; color: #fff; }
+
+.memory-add {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px;
+  border-radius: var(--radius-lg);
+  background: var(--c-primary-mute);
+}
+.memory-add-row { display: flex; gap: 6px; align-items: center; }
+.memory-add .modal-input-field,
+.memory-item .modal-input-field {
+  display: block;
+  margin: 0;
+  padding: 8px 10px;
+  font-size: 13px;
+}
+.memory-add-row .modal-input-field { flex: 1; min-width: 0; }
+.memory-add textarea, .memory-item textarea { resize: vertical; line-height: 1.6; }
+
+.memory-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-right: 2px;
+}
+.memory-empty { padding: 32px 8px; text-align: center; font-size: 13px; color: var(--c-text-mute); line-height: 1.6; }
+.memory-item {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border: 1px solid var(--c-primary-border);
+  border-radius: var(--radius-lg);
+}
+.memory-item.pinned { border-color: var(--c-accent); }
+.memory-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 11px; }
+.memory-tag {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--c-primary-mute);
+  color: var(--c-text-mute);
+}
+.memory-tag.scope-member { color: var(--c-accent); }
+.memory-tag.scope-chapter { color: var(--c-text); }
+.memory-keywords { color: var(--c-text-mute); }
+.memory-text { font-size: 13.5px; line-height: 1.65; color: var(--c-text); white-space: pre-wrap; overflow-wrap: anywhere; }
+.memory-acts, .memory-edit-actions { display: flex; justify-content: flex-end; gap: 4px; }
+.memory-act {
+  min-width: 32px;
+  height: 30px;
+  padding: 0 8px;
+  border: none;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--c-text-mute);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.memory-act:hover { background: var(--c-primary-mute); color: var(--c-text); }
+.memory-act.on { color: var(--c-accent); }
+.memory-act.danger:hover { color: var(--c-danger); }
+.memory-act.primary { background: var(--c-button); color: #fff; }
+
+@media (max-width: 768px) {
+  #memory-overlay { padding: 0; align-items: stretch; }
+  .memory-box { height: 100dvh; border-radius: 0; max-width: none; width: 100%; padding: 16px 14px calc(16px + env(safe-area-inset-bottom)); }
+  .memory-add .modal-input-field, .memory-item .modal-input-field { font-size: 16px; }
+}
+/* 📌 是彩色 emoji，顏色變數改不動它；未釘選時用淡化區分 */
+.memory-act.pin:not(.on) { filter: grayscale(1); opacity: 0.45; }
+.memory-act.pin:not(.on):hover { opacity: 0.8; }
+.chat-icon-btn:disabled { opacity: 0.35; cursor: default; background: transparent; }
+
+/* 章節摘要：AI 草擬列 */
+.summary-draft-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+.summary-draft-row .modal-btn { flex: 0 0 auto; padding: 6px 12px; }
+.summary-draft-row .modal-btn:disabled { opacity: .55; cursor: default; }
+.summary-draft-hint { flex: 1 1 200px; font-size: 12px; line-height: 1.5; color: var(--c-text-mute); }
+
+/* ── 雲端存檔（cloud-ui.js） ── */
+#cloud-btn {
+  position: relative;
+  height: 32px; border-radius: 8px; border: 1px solid var(--c-primary-border);
+  background: transparent; color: var(--c-text-mute); cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  padding: 0 10px; font-size: 12px;
+  transition: background 0.2s, color 0.2s, border-color 0.2s;
+}
+#cloud-btn:hover { background: rgb(var(--c-primary-rgb) / 0.12); color: var(--c-primary); border-color: rgb(var(--c-primary-rgb) / 0.30); }
+#cloud-btn.signed-in { color: var(--c-primary); }
+.cloud-dot { display: none; position: absolute; top: -3px; right: -3px; width: 8px; height: 8px; border-radius: 50%; background: var(--c-danger); }
+#cloud-btn.attention .cloud-dot { display: block; }
+@media (max-width: 768px) {
+  #cloud-btn span { display: none; }
+  #cloud-btn { width: 32px; padding: 0; }
+}
+/* 在 #modal-overlay 之下：面板裡按「用雲端的」跳出的確認框要蓋在上面 */
+#cloud-overlay {
+  position: fixed; inset: 0; z-index: calc(var(--z-modal) - 1);
+  background: rgb(0 0 0 / 0.20);
+  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+  display: none; align-items: center; justify-content: center; padding: 16px;
+}
+#cloud-overlay.open { display: flex; }
+.cloud-box { width: 440px; max-width: 100%; max-height: calc(100dvh - 32px); overflow-y: auto; padding: 22px 22px 20px; text-align: left; }
+.cloud-body { display: flex; flex-direction: column; gap: 14px; }
+.cloud-body .modal-btn { width: 100%; }
+.cloud-intro, .cloud-note { margin: 0; font-size: 13px; line-height: 1.6; color: var(--c-text-mute); }
+.cloud-note { font-size: 12px; }
+.cloud-login { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.cloud-account { display: flex; align-items: center; gap: 12px; }
+.cloud-account > div { flex: 1; min-width: 0; }
+.cloud-account .modal-btn { width: auto; flex: 0 0 auto; padding: 6px 14px; }
+.cloud-who { font-size: 14px; color: var(--c-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cloud-sub { font-size: 12px; color: var(--c-text-mute); line-height: 1.5; }
+.cloud-auto { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--c-text-mute); cursor: pointer; }
+.cloud-status { font-size: 13px; color: var(--c-primary); }
+.cloud-error { font-size: 13px; line-height: 1.5; color: var(--c-danger); padding: 8px 10px; border-radius: 8px; background: rgb(var(--c-danger-rgb) / 0.10); }
+.cloud-conflict { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 10px; border: 1px solid rgb(var(--c-danger-rgb) / 0.35); }
+.cloud-conflict-title { font-size: 14px; color: var(--c-text); }
+.cloud-sides { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.cloud-side { display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: var(--c-text-mute); }
+.cloud-side b { font-weight: 600; color: var(--c-text); font-size: 13px; }
+@media (max-width: 768px) {
+  #cloud-overlay { padding: 0; align-items: stretch; }
+  .cloud-box { max-height: none; height: 100dvh; border-radius: 0; width: 100%; padding: 16px 14px calc(16px + env(safe-area-inset-bottom)); }
+  .cloud-sides { grid-template-columns: 1fr; }
+}
+#cloud-btn { white-space: nowrap; flex: 0 0 auto; }
+/* 多了雲端鍵，窄手機上模式切換鈕會被擠成兩行：縮小間距、不換行 */
+@media (max-width: 430px) {
+  .topbar-mode-btn { white-space: nowrap; padding: 4px 8px; }
+  #topbar-right { gap: 3px; }
+}
+@media (max-width: 380px) {
+  #app-topbar { gap: 4px; padding: 0 6px; }
+  .topbar-mode-btn { padding: 4px 5px; }
+  #topbar-right > button { width: 30px; min-width: 30px; }
+}
+.cloud-auto input { accent-color: var(--c-primary); }
