@@ -11,9 +11,8 @@
 - [x] 滾動摘要：超出最近對話視窗的舊訊息，每累積 12 則由 AI 併進本章的前情提要（`S.rolling`）
 - [x] 章節摘要的「AI 草擬」：填進欄位讓玩家確認後才儲存
 - [ ] 記憶太多時的融合（參考 NewWorld 的 replaceMemoriesWithMerged）
-- [ ] Google 登入＋雲端同步：Supabase `takefire_saves` 表（已建好）
-  - 參考 `reference/newworld/src/hooks/useAuth.ts`、`src/lib/supabase.ts`
-  - 沒有打包工具，supabase-js 要用 CDN ESM 載入；URL 與 anon key 寫在設定檔
-  - 存檔內容要包含 IndexedDB 的訊息，不只是 localStorage
+- [x] Google 登入＋雲端同步（`takefire_saves`，故事、章節、記憶、設定、訊息；不含圖片音樂）
+- [ ] Supabase Auth 的 Redirect URLs 加上遊戲網址（部署後；本機測試要加 `http://localhost:3000/**`）— 要 Mika 在 Supabase 後台操作
+- [ ] 部署：repo 是私人的，GitHub Pages 需要付費方案，或改用其他免費靜態主機
 - [ ] 本機模型（Ollama／LM Studio）端點
 - [ ] 全部移植完後刪除 `reference/newworld/`

@@ -27,6 +27,11 @@
     <button id="mobile-right-btn" title="事件與歌單" aria-label="事件與歌單">
       <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M19 4h-1V2h-2v2H8V2H6v2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V10h14v10zM5 8V6h14v2H5z"/></svg>
     </button>
+    <button id="cloud-btn" title="雲端存檔" aria-label="雲端存檔" data-i18n-title="cloud.title" data-i18n-aria="cloud.title">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M19.35 10.04A7.49 7.49 0 0 0 12 4C9.11 4 6.6 5.64 5.35 8.04A5.994 5.994 0 0 0 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96z"/></svg>
+      <span data-i18n="cloud.btn">雲端</span>
+      <i class="cloud-dot" aria-hidden="true"></i>
+    </button>
     <input type="file" id="import-backup-input" accept=".zip,.json" hidden>
     <button id="import-all-btn" title="匯入備份" aria-label="匯入備份" data-i18n-title="topbar.importTip" data-i18n-aria="topbar.importTip">
       <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg>
@@ -640,6 +645,17 @@
   </div>
 </div>
 
+<!-- ── 雲端存檔（cloud-ui.js） ── -->
+<div id="cloud-overlay" role="dialog" aria-modal="true" aria-labelledby="cloud-title">
+  <div class="modal-box cloud-box">
+    <div class="memory-head">
+      <div class="modal-title" id="cloud-title" data-i18n="cloud.title">雲端存檔</div>
+      <button type="button" id="cloud-close" class="chat-status-close" aria-label="關閉" data-i18n-aria="a11y.close">✕</button>
+    </div>
+    <div id="cloud-body" class="cloud-body"></div>
+  </div>
+</div>
+
 <!-- ── Context Menu ──────────────────────────────────────── -->
 <div id="folder-menu">
   <div class="folder-menu-item" id="menu-item-ren" data-i18n="menu.rename"> 重新命名</div>
@@ -719,5 +735,7 @@
 <script src="memory.js?v=20261211a"></script>
 <script src="chat.js?v=20261211a"></script>
 <script src="memory-ui.js?v=20261211a"></script>
+<script src="cloud.js?v=20261211a"></script>
+<script src="cloud-ui.js?v=20261211a"></script>
 </body>
 </html>

@@ -10,7 +10,7 @@ Story Mode（左欄章節資料夾、中欄對話、右欄事件與歌單）＋ 
 
 ## 技術棧
 
-- 純前端、無打包工具：`index.html` 依序載入 `core.js → story.js → site.js → guide.js → filter.js → ai.js → memory.js → chat.js → memory-ui.js`
+- 純前端、無打包工具：`index.html` 依序載入 `core.js → story.js → site.js → guide.js → filter.js → ai.js → memory.js → chat.js → memory-ui.js → cloud.js → cloud-ui.js`
   （classic script，彼此以全域函式與 `S`／`SS` 狀態物件溝通，順序不可亂）
 - 本機執行：`npm run dev`（python http.server，port 3000）
 - 檢查：`npm run check`（node --check 全部 js）、`npm test`（node:test，測 `ai.js`／`memory.js` 純函數）
@@ -33,7 +33,9 @@ Story Mode（左欄章節資料夾、中欄對話、右欄事件與歌單）＋ 
 | `chat.css` | 上述 UI 的樣式，顏色只用 `style.css` 的 `--c-*` 主題變數 |
 | `memory.js` | 記憶系統純函數：正規化、注入挑選、AI 整理的 prompt／解析／合併、LOD 淘汰 |
 | `memory-ui.js` | 回覆後自動整理記憶、記憶庫視窗（篩選、新增、編輯、釘選、刪除＋復原） |
-| `tests/*.test.js` | `ai.js`、`memory.js` 的單元測試 |
+| `cloud.js` | 雲端存檔純函數：OAuth 轉址解析、存檔內容組裝與雜湊、`decideSync`、REST 請求組裝 |
+| `cloud-ui.js` | Google 登入、同步流程、雲端面板（頂列「雲端」鍵） |
+| `tests/*.test.js` | `ai.js`、`memory.js`、`cloud.js` 的單元測試 |
 | `reference/newworld/` | NewWorld 原始碼（原本的 CLAUDE.md 改名為 `NEWWORLD_CLAUDE.md`，避免被當成本專案規則自動載入），**唯讀參考**，之後移植記憶與 Google 登入時用。不會被載入、不會部署，移植完就刪 |
 
 ## 對話資料流
@@ -70,6 +72,19 @@ Story Mode（左欄章節資料夾、中欄對話、右欄事件與歌單）＋ 
 - 注入在「記憶」之後、「最近對話」之前：`[本章較早的經過（摘要…）]`
 - 章節摘要視窗的「AI 草擬」只把結果填進欄位，按儲存才寫進 `folder.summary`；玩家已寫的內容會一起送去要求保留。不在該章時從 IDB 撈訊息
 
+## 雲端存檔（Google 登入＋Supabase）
+
+- Supabase 專案與 NewWorld 共用（`jrnazziojohlehtuqiqe`），表是 `takefire_saves`：`(user_id, slot_name)` 唯一、RLS 只能讀寫自己的列。
+  ⚠️ 改表結構、Auth 設定（Redirect URLs 等）要先問 Mika
+- 不用 supabase-js：直接打 REST（`/auth/v1/authorize` implicit flow → 網址 hash 帶 token；`/auth/v1/token` 換新；`/rest/v1/takefire_saves` upsert）。E2E 整個 mock 得到
+- session 存 `tfrp_cloud_session`、同步紀錄存 `tfrp_cloud_meta`，兩個都不在備份裡
+- 存檔內容＝備份 manifest 的子集：四個 localStorage key＋IDB `messages`（依 id 排序才能穩定雜湊）。圖片、音樂、背景、AI 金鑰都不上傳
+- `decideSync`：只有一邊變了才自動上傳／下載；兩邊都變、或這台沒跟該帳號同步過又兩邊都有資料 → 面板讓玩家選。
+  遊戲途中發現雲端被別台改過，不自動蓋掉畫面（`conflict-remote`），只有開頁／剛登入才自動下載
+- 下載＝寫 localStorage＋清空重寫 messages store，再 reload；寫之前先取消 debounce 存檔，不然 reload 前會被舊狀態蓋回去。
+  雜湊用寫進本機後的內容算（jsonb 不保留 key 順序）
+- 自動同步：每 3 分鐘、分頁隱藏時；面板可關
+
 ## AI 設定
 
 - 存 `localStorage['tfrp_ai_config']`，**不在備份的 lsKeys 裡**（API Key 不該跟著備份檔流出去）
@@ -92,4 +107,4 @@ Story Mode（左欄章節資料夾、中欄對話、右欄事件與歌單）＋ 
 
 ## 下一步（見 TODO.md）
 
-Google 登入＋Supabase 雲端存檔（`takefire_saves` 表已建好）。
+Supabase Auth 加遊戲網址的 Redirect URL（要 Mika）、部署、記憶融合、本機模型。
