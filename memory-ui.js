@@ -98,7 +98,54 @@ function afterReplyMemory(viewKey, usedIds, { countTurn = true } = {}) {
   save();
   if (!countTurn) return;
   const every = loadAIConfig().memoryEvery;
-  if (every > 0 && S.memoryMeta.turnsSinceExtract >= every) runMemoryExtraction(viewKey, { auto: true });
+  // 背景工作排隊跑，不要同一時間打兩支 API（免費額度很容易 429）
+  if (every > 0 && S.memoryMeta.turnsSinceExtract >= every) queueBackground(() => runMemoryExtraction(viewKey, { auto: true }));
+  queueBackground(() => runRollingSummary(viewKey));
+}
+
+let _bgChain = Promise.resolve();
+function queueBackground(fn) {
+  _bgChain = _bgChain.then(fn).catch(err => console.warn('background task failed:', err));
+  return _bgChain;
+}
+
+/* ══════════════════════════════════════════════════════════
+   滾動摘要：超出「最近對話」視窗的舊訊息濃縮成前情提要
+══════════════════════════════════════════════════════════ */
+function rollingKey(viewKey) { return viewKey === null ? '__unc__' : viewKey; }
+
+async function runRollingSummary(viewKey) {
+  if (S.view !== viewKey) return;    // 畫面上的訊息已經不是那一章的
+  if (!S.rolling || typeof S.rolling !== 'object') S.rolling = {};
+  // 章節刪掉了，摘要也清掉
+  const alive = new Set(['__unc__', ...S.folders.map(f => f.id)]);
+  for (const k of Object.keys(S.rolling)) if (!alive.has(k)) delete S.rolling[k];
+
+  const key = rollingKey(viewKey);
+  const msgs = S.allMessages.filter(m => m && m.type === 'msg' && !isSystemDividerMsg(m));
+  const state = S.rolling[key] || null;
+  const plan = TFMEM.planRollingChunk(msgs.map(m => m.id), state);
+  if (!plan) return;
+  const chunk = msgs.slice(plan.start, plan.end);
+  const lines = chunk.map(m => ({ speaker: speakerOf(m), text: msgPlainText(m) })).filter(r => r.text);
+  if (!lines.length) return;
+  const folder = viewKey === null ? null : S.folders.find(f => f.id === viewKey);
+  const { system, prompt } = TFMEM.buildRollingSummaryPrompt({
+    bandName: CHAT_BAND_NAME,
+    playerName: getRoleLabel('player'),
+    chapterName: folder?.name || '',
+    previous: plan.reset ? '' : (state?.text || ''),
+    lines,
+  });
+  try {
+    const text = TFMEM.cleanSummaryText(await callAI(system, prompt));
+    if (!text) return;
+    S.rolling[key] = { text, lastId: chunk[chunk.length - 1].id, updatedAt: Date.now() };
+    save();
+  } catch (err) {
+    // 失敗不打擾玩家，下一回合再試
+    console.warn('rolling summary failed:', err);
+  }
 }
 
 /** 和目前章節相關的記憶：樂團、團員、這一章（含母章節）的 */

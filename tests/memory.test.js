@@ -111,3 +111,29 @@ test('記憶整理頻率設定：預設、0 代表關閉、壞值退回預設', 
   assert.equal(ai.normalizeConfig({ memoryEvery: 0 }).memoryEvery, 0);
   assert.equal(ai.normalizeConfig({ memoryEvery: 'abc' }).memoryEvery, ai.DEFAULT_MEMORY_EVERY);
 });
+
+test('planRollingChunk: 舊訊息累積夠了才摘，接著上次的進度', () => {
+  const ids = Array.from({ length: 50 }, (_, i) => 'm' + i);
+  const o = { keep: 24, minChunk: 12, maxChunk: 60, maxChars: 1500 };
+  assert.deepEqual(M.planRollingChunk(ids, null, o), { start: 0, end: 26, reset: false });
+  assert.equal(M.planRollingChunk(ids.slice(0, 30), null, o), null);         // 只有 6 則舊的
+  assert.equal(M.planRollingChunk(ids, { lastId: 'm20' }, o), null);        // 21..25 只有 5 則
+  assert.deepEqual(M.planRollingChunk(ids, { lastId: 'm5' }, o), { start: 6, end: 26, reset: false });
+  assert.deepEqual(M.planRollingChunk(ids, { lastId: 'gone' }, o), { start: 0, end: 26, reset: true });
+  const many = Array.from({ length: 200 }, (_, i) => 'm' + i);
+  assert.deepEqual(M.planRollingChunk(many, null, o), { start: 0, end: 60, reset: false });
+});
+
+test('滾動摘要與章節摘要 prompt', () => {
+  const r = M.buildRollingSummaryPrompt({ chapterName: '巡演', previous: '舊的經過', lines: [{ speaker: 'Rin', text: '出發了' }] });
+  assert.match(r.prompt, /\[目前的前情提要\]\n舊的經過/);
+  assert.match(r.prompt, /Rin：出發了/);
+  assert.match(r.prompt, /併進/);
+  const first = M.buildRollingSummaryPrompt({ lines: [{ speaker: 'A', text: 'x' }] });
+  assert.doesNotMatch(first.prompt, /目前的前情提要/);
+  const c = M.buildChapterSummaryPrompt({ chapterName: '巡演', current: '', rolling: '較早', lines: [], memories: ['Rin 怕高'] });
+  assert.match(c.prompt, /本章較早的經過\]\n較早/);
+  assert.match(c.prompt, /- Rin 怕高/);
+  assert.doesNotMatch(c.prompt, /玩家目前寫的摘要/);
+  assert.equal(M.cleanSummaryText('```\n前情提要：他們出發了\n```'), '他們出發了');
+});

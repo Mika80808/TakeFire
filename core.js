@@ -1890,6 +1890,7 @@ const S = {
   roleLabels   : { character: '', player: '' },
   memories     : [],   // 記憶系統，見 memory.js
   memoryMeta   : { turnsSinceExtract: 0 },
+  rolling      : {},   // 滾動摘要，見 memory.js planRollingChunk
   settings: { theme: 'jazz', font: 'system' }
 };
 
@@ -1927,7 +1928,8 @@ function saveNow() {
       roleLabels  : S.roleLabels,
       bgActiveId  : S.bgActiveId,
       memories    : S.memories,      // 記憶系統（memory.js / chat.js）
-      memoryMeta  : S.memoryMeta
+      memoryMeta  : S.memoryMeta,
+      rolling     : S.rolling        // 各章較早對話的滾動摘要 { [viewKey]: { text, lastId, updatedAt } }
     }));
     if (!persisted) {
       notifyStorageError(new Error('localStorage unavailable'));
@@ -2054,6 +2056,7 @@ function load() {
     S.bgActiveId  = typeof d.bgActiveId === 'string' ? d.bgActiveId : null;
     // memory.js 在 core.js 之後才載入，這裡先原樣收下，chat.js 啟動時再過 normalizeMemories
     S.memories    = Array.isArray(d.memories) ? d.memories : [];
+    S.rolling     = d.rolling && typeof d.rolling === 'object' && !Array.isArray(d.rolling) ? d.rolling : {};
     S.memoryMeta  = { turnsSinceExtract: 0, ...(d.memoryMeta && typeof d.memoryMeta === 'object' ? d.memoryMeta : {}) };
     S.avatarChar  = null;
     S.avatarPlayer= null;

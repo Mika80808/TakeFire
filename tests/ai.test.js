@@ -130,3 +130,11 @@ test('溫度：留空不送、GPT-5 不送、Anthropic 上限 1、超出範圍�
   const cl = ai.buildChatRequest({ provider: 'anthropic', apiKey: 'k', model: 'claude-sonnet-5', prompt: 'p', temperature: 1.5 });
   assert.equal(cl.body.temperature, 1);
 });
+
+test('buildRoleplayPrompt: 滾動摘要放在最近對話之前，空的就省略', () => {
+  const base = { bandName: 'Take Fire', members: [], recent: [{ speaker: 'A', text: 'hi' }], userInput: 'yo' };
+  const withR = ai.buildRoleplayPrompt({ ...base, rollingSummary: '他們在台北練團' }).prompt;
+  assert.match(withR, /本章較早的經過/);
+  assert.ok(withR.indexOf('本章較早的經過') < withR.indexOf('hi'));
+  assert.doesNotMatch(ai.buildRoleplayPrompt({ ...base, rollingSummary: '  ' }).prompt, /本章較早的經過/);
+});

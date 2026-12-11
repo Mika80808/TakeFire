@@ -29,6 +29,10 @@ Object.assign(I18N['zh-TW'], {
   'chat.summaryTitle': '「%s」的章節摘要',
   'chat.summaryDesc': 'AI 回覆時會參考這段摘要。寫下這一章發生了什麼、目前的關係與狀態；其他章節的摘要也會當成前情提要一起送出。',
   'chat.summarySaved': '章節摘要已儲存',
+  'chat.summaryDraft': 'AI 草擬',
+  'chat.summaryDrafting': '草擬中…',
+  'chat.summaryDraftHint': 'AI 會參考你目前寫的內容、本章較早的經過、記憶和最近的對話，結果只填進下方欄位，按儲存才算數。',
+  'chat.summaryDraftFailed': '草擬失敗：%s',
   'chat.busy': '上一則還在回覆中',
   'chat.regen': '重新生成最後一則回覆',
   'chat.regenNone': '最後一則要是 AI 對你的回覆才能重新生成',
@@ -62,6 +66,10 @@ Object.assign(I18N['en'], {
   'chat.summaryTitle': 'Summary of “%s”',
   'chat.summaryDesc': 'The AI reads this when replying. Note what happened in this chapter and where things stand; other chapters’ summaries are sent as backstory too.',
   'chat.summarySaved': 'Chapter summary saved',
+  'chat.summaryDraft': 'AI draft',
+  'chat.summaryDrafting': 'Drafting…',
+  'chat.summaryDraftHint': 'The AI reads what you wrote, the chapter’s earlier recap, memories and recent messages. The draft only fills the box below; nothing is saved until you press Save.',
+  'chat.summaryDraftFailed': 'Draft failed: %s',
   'chat.busy': 'Still replying to the last message',
   'chat.regen': 'Regenerate the last reply',
   'chat.regenNone': 'The last message must be the AI’s reply to you',
@@ -319,6 +327,7 @@ function buildChatContext(userInput, history, viewKey) {
     chapter,
     otherChapters,
     memories,
+    rollingSummary: S.rolling?.[rollingKey(viewKey)]?.text || '',
     recent,
     userInput,
     extraPrompt: loadAIConfig().extraPrompt,
@@ -527,9 +536,76 @@ function editChapterSummary(folderId) {
       if (val === null) return;
       folder.summary = String(val).trim();
       save();
+      updateChatHeader();
       showUndoToast(t('chat.summarySaved'));
     },
   });
+  // showModal 開 textarea 時會把自訂區塊藏起來；這裡另外放「AI 草擬」列在欄位上方
+  const body = $('modal-custom-body');
+  body.style.display = 'block';
+  body.innerHTML = `<div class="summary-draft-row">
+      <button type="button" class="modal-btn btn-cancel" id="summary-draft-btn">✨ ${escapeHtmlChat(t('chat.summaryDraft'))}</button>
+      <span class="summary-draft-hint" id="summary-draft-hint">${escapeHtmlChat(t('chat.summaryDraftHint'))}</span>
+    </div>`;
+  $('summary-draft-btn').addEventListener('click', () => draftChapterSummary(folder));
+}
+
+function escapeHtmlChat(s) {
+  return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+let _summaryDraftCtl = null;
+async function draftChapterSummary(folder) {
+  const btn = $('summary-draft-btn');
+  const hint = $('summary-draft-hint');
+  const area = $('modal-textarea-field');
+  if (!btn || _summaryDraftCtl) return;
+  const label = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = t('chat.summaryDrafting');
+
+  // 本章訊息：正在看這一章就用畫面上的，不然去 IDB 撈
+  let msgs = S.view === folder.id ? S.allMessages : [];
+  if (S.view !== folder.id && typeof idbGetMessagesByIds === 'function') {
+    try { msgs = (await idbGetMessagesByIds(folder.msgIds || [])).filter(Boolean).sort((x, y) => (x.ts || 0) - (y.ts || 0) || (x.seq || 0) - (y.seq || 0)); } catch { msgs = []; }
+  }
+  const lines = msgs.filter(m => m && m.type === 'msg').slice(-40)
+    .map(m => ({ speaker: speakerOf(m), text: msgPlainText(m) })).filter(r => r.text);
+  const chapterIds = new Set([folder.id, folder.parentId].filter(Boolean));
+  const memories = (S.memories || [])
+    .filter(m => m.scope === 'chapter' ? chapterIds.has(m.folderId) : m.pinned)
+    .slice(0, 20).map(m => m.text);
+
+  const { system, prompt } = TFMEM.buildChapterSummaryPrompt({
+    bandName: CHAT_BAND_NAME,
+    playerName: getRoleLabel('player'),
+    chapterName: folder.name,
+    current: area.value.trim(),
+    rolling: S.rolling?.[folder.id]?.text || '',
+    lines,
+    memories,
+  });
+  const ctl = new AbortController();
+  _summaryDraftCtl = ctl;
+  try {
+    const raw = await callAI(system, prompt, { signal: ctl.signal });
+    const text = TFMEM.cleanSummaryText(raw, 2000);
+    if (!text) throw Object.assign(new Error('empty'), { code: 'EMPTY_REPLY' });
+    // 視窗在等待期間被關掉或換成別的視窗：不要寫進別人的欄位
+    if ($('summary-draft-btn') === btn && $('modal-overlay').style.display !== 'none') {
+      area.value = text;
+      area.focus();
+      hint.textContent = t('chat.summaryDraftHint');
+    }
+  } catch (err) {
+    if (ctl.signal.aborted) return;
+    console.warn('chapter summary draft failed:', err);
+    if ($('summary-draft-hint') === hint) hint.textContent = tf('chat.summaryDraftFailed', TFAI.describeAIError(err));
+  } finally {
+    _summaryDraftCtl = null;
+    btn.disabled = false;
+    btn.textContent = label;
+  }
 }
 
 function updateChatHeader() {

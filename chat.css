@@ -314,3 +314,9 @@
 .memory-act.pin:not(.on) { filter: grayscale(1); opacity: 0.45; }
 .memory-act.pin:not(.on):hover { opacity: 0.8; }
 .chat-icon-btn:disabled { opacity: 0.35; cursor: default; background: transparent; }
+
+/* 章節摘要：AI 草擬列 */
+.summary-draft-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+.summary-draft-row .modal-btn { flex: 0 0 auto; padding: 6px 12px; }
+.summary-draft-row .modal-btn:disabled { opacity: .55; cursor: default; }
+.summary-draft-hint { flex: 1 1 200px; font-size: 12px; line-height: 1.5; color: var(--c-text-mute); }

@@ -282,7 +282,76 @@
     return { list: added || updated ? pruneMemories(next) : list, added, updated };
   }
 
+  /* ── 滾動摘要：最近對話視窗之外、較早的訊息濃縮成一段前情提要 ── */
+
+  const ROLLING = { keep: 24, minChunk: 12, maxChunk: 60, maxChars: 1500 };
+
+  /**
+   * 決定這次要摘要哪一段。ids 是本章訊息 id（由舊到新），state = { text, lastId }。
+   * - 最後 keep 則不摘（它們會原文進 prompt；keep 比 prompt 的 30 則小，留一點重疊）
+   * - 還沒摘過的較舊訊息累積到 minChunk 則才做一次，一次最多 maxChunk 則
+   * - lastId 找不到（被刪了或搬走了）就從頭重摘，reset: true 表示舊摘要作廢
+   * 回傳 { start, end, reset } 或 null（不用做）
+   */
+  function planRollingChunk(ids, state, opts = ROLLING) {
+    const olderEnd = ids.length - opts.keep;
+    if (olderEnd <= 0) return null;
+    let start = 0;
+    let reset = false;
+    if (state && state.lastId) {
+      const i = ids.indexOf(state.lastId);
+      if (i >= 0) start = i + 1; else reset = true;
+    }
+    if (olderEnd - start < opts.minChunk) return null;
+    return { start, end: Math.min(olderEnd, start + opts.maxChunk), reset };
+  }
+
+  function buildRollingSummaryPrompt({ bandName, playerName, chapterName, previous, lines }) {
+    const band = cleanText(bandName, 40) || 'Take Fire';
+    const player = cleanText(playerName, 40) || '玩家';
+    const system = `你是文字角色扮演「${band}」的記錄員，負責把較早的對話濃縮成前情提要。只輸出摘要本身，不要標題、不要說明。`;
+    const prompt = [
+      chapterName ? `章節：${cleanText(chapterName, 60)}` : '',
+      previous ? `[目前的前情提要]\n${cleanText(previous, ROLLING.maxChars)}` : '',
+      `[接下來的對話]\n${(lines || []).map(l => `${cleanText(l.speaker, 40)}：${cleanText(l.text, 600)}`).join('\n')}`,
+      [
+        previous ? '請把「接下來的對話」併進目前的前情提要，輸出更新後的完整版本。' : '請把這段對話寫成前情提要。',
+        `用第三人稱、依時間順序，保留：發生了什麼、在哪裡、${player}與各團員的關係變化、約定與未解決的事。`,
+        '寒暄與重複的描寫省略。全文 600 字以內。',
+      ].join('\n'),
+    ].filter(Boolean).join('\n\n');
+    return { system, prompt };
+  }
+
+  /** 模型偶爾會包 ``` 或加「前情提要：」標題，剝掉 */
+  function cleanSummaryText(raw, max = ROLLING.maxChars) {
+    let s = String(raw || '').trim()
+      .replace(/^```[a-z]*\s*/i, '').replace(/\s*```$/, '')
+      .replace(/^(前情提要|摘要|章節摘要)\s*[:：]\s*/, '')
+      .trim();
+    if (s.length > max) s = s.slice(0, max);
+    return s;
+  }
+
+  /** AI 草擬章節摘要：玩家按了才做，結果填進輸入框讓玩家確認，不直接覆寫 */
+  function buildChapterSummaryPrompt({ bandName, playerName, chapterName, current, rolling, lines, memories }) {
+    const band = cleanText(bandName, 40) || 'Take Fire';
+    const player = cleanText(playerName, 40) || '玩家';
+    const system = `你是文字角色扮演「${band}」的編輯，負責寫章節摘要。只輸出摘要本身，不要標題、不要說明。`;
+    const prompt = [
+      `章節：${cleanText(chapterName, 60)}`,
+      current ? `[玩家目前寫的摘要（保留其中的重點與用字）]\n${cleanText(current, 1500)}` : '',
+      rolling ? `[本章較早的經過]\n${cleanText(rolling, ROLLING.maxChars)}` : '',
+      (memories || []).length ? `[本章相關記憶]\n${memories.map(m => `- ${cleanText(m, 300)}`).join('\n')}` : '',
+      (lines || []).length ? `[本章最近的對話]\n${lines.map(l => `${cleanText(l.speaker, 40)}：${cleanText(l.text, 400)}`).join('\n')}` : '',
+      `請寫出這一章的摘要：發生了什麼、${player}與團員的關係與狀態走到哪裡、還沒解決的事。`
+        + '之後其他章節的 AI 會把它當前情提要讀，所以要具體、不要文學修飾。400 字以內。',
+    ].filter(Boolean).join('\n\n');
+    return { system, prompt };
+  }
+
   const api = {
+    ROLLING, planRollingChunk, buildRollingSummaryPrompt, cleanSummaryText, buildChapterSummaryPrompt,
     SCOPES, MAX_MEMORIES, INJECT_LIMITS,
     normalizeMemory, normalizeMemories, isProtected, pruneMemories, touchMemories, editMemory,
     selectMemoriesForPrompt, buildExtractionPrompt, parseExtraction, applyExtraction,

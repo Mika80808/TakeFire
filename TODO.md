@@ -8,7 +8,9 @@
 - [x] 記憶系統：樂團／團員／章節三種範圍，AI 每幾回合自動整理，記憶庫可手寫、編輯、釘選、刪除
 
 ## 下一步
-- [ ] 記憶的後續：讓 AI 依記憶與對話自動更新章節摘要；記憶太多時的融合（參考 NewWorld 的 replaceMemoriesWithMerged）
+- [x] 滾動摘要：超出最近對話視窗的舊訊息，每累積 12 則由 AI 併進本章的前情提要（`S.rolling`）
+- [x] 章節摘要的「AI 草擬」：填進欄位讓玩家確認後才儲存
+- [ ] 記憶太多時的融合（參考 NewWorld 的 replaceMemoriesWithMerged）
 - [ ] Google 登入＋雲端同步：Supabase `takefire_saves` 表（已建好）
   - 參考 `reference/newworld/src/hooks/useAuth.ts`、`src/lib/supabase.ts`
   - 沒有打包工具，supabase-js 要用 CDN ESM 載入；URL 與 anon key 寫在設定檔

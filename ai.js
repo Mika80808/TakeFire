@@ -408,6 +408,7 @@
    *   chapter: { name, summary, parentName?, parentSummary?, notes: [{ date, title, body }] } | null,
    *   otherChapters: [{ name, summary }],
    *   memories: [{ label, text }],   // 已由 memory.js 挑好、排好
+   *   rollingSummary,                // 本章較早對話的滾動摘要
    *   recent: [{ speaker, text }],   // 由舊到新
    *   userInput, extraPrompt,
    * }
@@ -465,6 +466,8 @@
         const date = clip(n && n.date, 20);
         return title || body ? `- ${date ? date + ' ' : ''}${title}${body ? `：${body}` : ''}` : '';
       })),
+      c.rollingSummary && clip(c.rollingSummary, 1)
+        ? `[本章較早的經過（摘要，最近的對話在後面）]\n${clip(c.rollingSummary, 1500)}` : '',
       section('記憶（之前發生過、要延續的事；不代表這些人此刻在場）',
         (c.memories || []).map(m => m && clip(m.text, 400) ? `- ${clip(m.label, 20) || '樂團'}：${clip(m.text, 400)}` : '')),
       section('最近對話（由舊到新）', recent),
